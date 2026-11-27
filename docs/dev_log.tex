@@ -1,6 +1,6 @@
 \documentclass[10.5pt,a4paper]{ctexart}
-\usepackage[left=1.9cm,right=1.9cm,top=1.75cm,bottom=1.75cm]{geometry}
-\usepackage{amsmath,amssymb,booktabs,tabularx,graphicx,xcolor,enumitem,titlesec,caption,placeins}
+\usepackage[left=1.8cm,right=1.8cm,top=1.6cm,bottom=1.6cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,graphicx,subcaption,xcolor,enumitem,titlesec,caption,placeins}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!60!black,citecolor=blue!55!black]{hyperref}
 
 \definecolor{accent}{RGB}{2, 132, 199}
@@ -15,10 +15,10 @@
 \setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=3pt,parsep=1pt}
 \setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=3pt,parsep=1pt}
 
-\linespread{1.26}
+\linespread{1.21}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{3.5pt}
-\renewcommand{\arraystretch}{1.18}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.15}
 \sloppy
 
 \title{\vspace{-1.1cm}\Large\bfseries 基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志}
@@ -96,9 +96,9 @@
 
 \section{软件技术栈与运行流程}
 
-在工程实现上，本软件按“数学核--黑盒仿真--三维视景--桌面壳”四层解耦，确保控制目录 \texttt{src/control/} 严禁导入被控对象物理常数或微分方程，真正实现零先验物理部署（见表~\ref{tab:tech_stack} 与图~\ref{fig:software_flowchart}）。
+在工程实现上，本软件按“数学核--黑盒仿真--三维视景--桌面壳”四层解耦，确保控制目录 \texttt{src/control/} 严禁导入被控对象物理常数或微分方程，真正实现零先验物理部署（见表~\ref{tab:tech_stack}、图~\ref{fig:software_flowchart} 与实机截图集图~\ref{fig:sim_gallery}）。
 
-\begin{table}[htbp]
+\begin{table}[ht!]
 \centering
 \caption{软件技术栈分层与核心模块功能一览}
 \label{tab:tech_stack}
@@ -107,26 +107,45 @@
 \toprule
 \textbf{软件层级} & \textbf{核心技术选型} & \textbf{源码路径} & \textbf{关键工程职责} \\
 \midrule
-黑盒物理与碰撞层 & TypeScript · RK4 · 四元数 & \texttt{src/sim/} & 12 维 6-DoF 动力学；5 部件 $5\,\mathrm{ms}$ 碰撞与翻滚坠落 \\
-Koopman 控制内核 & 零依赖 \texttt{Float64Array} 库 & \texttt{src/control/} & 41D 积分辨识、CARE CLF、高阶 CBF 与 $0.3\,\mathrm{ms}$ QP \\
-三维可视化渲染层 & Three.js 0.170 · PBR · IBL & \texttt{src/scene/} & 大气散射 Sky、程序化草坪/赛门贴图、X 型四旋翼动画 \\
-交互仪表与桌面端 & Canvas 2D · Vite 6 · Tauri 2 & \texttt{src/ui/}, \texttt{src-tauri/} & 高分屏推力力矩图、全屏切换与 $4.22\,\mathrm{MB}$ 单文件 EXE \\
+黑盒物理与碰撞层 & TS · RK4 · 四元数 & \texttt{src/sim/} & 12 维 6-DoF 动力学，5 部件 $5\,\mathrm{ms}$ 碰撞坠落 \\
+Koopman 控制内核 & 零依赖 \texttt{Float64Array} & \texttt{src/control/} & 41D 积分辨识、CARE、HOCBF 与 $0.3\,\mathrm{ms}$ QP \\
+三维可视化渲染层 & Three.js · PBR · IBL & \texttt{src/scene/} & 大气 Sky 光照、程序化纹理、X 型四旋翼 \\
+交互仪表与桌面端 & Canvas · Vite · Tauri 2 & \texttt{src/ui/,src-tauri/} & 高分屏推力仪表、全屏切换、$4.22\,\mathrm{MB}$ EXE \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.98\textwidth]{figures/software_flowchart.pdf}
+  \includegraphics[width=0.92\textwidth]{figures/software_flowchart.pdf}
   \caption{四旋翼竞速模拟软件离线辨识合成与 $50\,\mathrm{Hz}$ 在线仿真运行流程图。}
   \label{fig:software_flowchart}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\textwidth]{figures/sim_overview_dual.png}
-  \caption{实机三维交互仿真对比：左为 \texttt{grand\_prix} 赛道 Proposed 安全飞驰与右侧四路推力矢量仪表；右为 \texttt{knife\_edge} 下 \texttt{CLF-Only} 因倾角不足触发 5 部件擦框判定，电调紧急锁死并翻滚坠落草坪。}
-  \label{fig:sim_dual}
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/ui_grand_prix.png}
+    \caption{\texttt{grand\_prix} 混合赛道晴空尾随与四路推力仪表}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/ui_rect_closeup.png}
+    \caption{穿环特写视角下侧倾 $-29^\circ$ 对齐穿过矩形窄门}
+  \end{subfigure}\\[5pt]
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/ui_obstacle_golden.png}
+    \caption{黄金夕阳光照下多立柱避障与矩形窄门机动}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/ui_crash_physics.png}
+    \caption{关闭安全屏障对照下矩形窄门擦框坠落锁死}
+  \end{subfigure}
+  \caption{实机三维交互仿真多视角、多光照与安全--失效对比界面截图。}
+  \label{fig:sim_gallery}
 \end{figure}
 \FloatBarrier
 
@@ -157,7 +176,7 @@ Koopman 控制内核 & 零依赖 \texttt{Float64Array} 库 & \texttt{src/control
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.88\textwidth]{figures/closed_loop_telemetry.pdf}
+  \includegraphics[width=0.76\textwidth]{figures/closed_loop_telemetry.pdf}
   \caption{刀锋窄门赛道（\texttt{knife\_edge}）单圈实测曲线：Proposed 精确对准每个 $\pm 38^\circ$ 矩形窄门并保持严格正安全裕度，四路推力全程受限于 $[0.15,6.20]\,\mathrm{N}$；CLF-Only 于 $t=1.54\,\mathrm{s}$ 平飞擦框坠毁。}
   \label{fig:telemetry}
 \end{figure}

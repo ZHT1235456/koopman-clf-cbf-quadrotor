@@ -27,14 +27,15 @@
 
 ---
 
-## 3. 实机场景对比：大倾角安全穿环 vs. 碰撞坠落物理
+## 3. 实机场景对比：矩形窄门侧倾穿行、夕阳避障与碰撞坠落
 
 软件为 X 型无人机建模了 4 个旋转桨盘（横向翼展 $49.8\,\mathrm{cm}$）与中心机身共 5 个物理包络，按 $5\,\mathrm{ms}$ 子步检测地面、圆环门、侧倾矩形窄门（高度仅 $44\,\mathrm{cm}$）及障碍立柱碰撞。
 
-| `Proposed` 联合合成：刀锋矩形窄门大倾角穿行 | `CLF-Only` 对照：姿态不足触发 5 部件擦框坠落 |
+| `Proposed`：刀锋赛道尾随过矩形窄门 | `Proposed`：穿环特写视角 $\varphi=-29^\circ$ 对齐过门 |
 | :---: | :---: |
-| ![刀锋窄门大倾角穿环](docs/figures/ui_knife_edge.png) | ![撞框电调锁死与坠落物理](docs/figures/ui_crash_physics.png) |
-| *`knife_edge` 赛道以大倾角姿态精准切片穿门，`越界: 0`* | *关闭安全屏障后平飞擦碰 1 号框（冲击速度 $3.16\,\mathrm{m/s}$），电调锁死翻滚坠落* |
+| ![刀锋窄门大倾角穿环](docs/figures/ui_knife_edge.png) | ![穿环特写视角过矩形窄门](docs/figures/ui_rect_closeup.png) |
+| **`Proposed`：黄金夕阳立柱避障与矩形窄门** | **`CLF-Only` 对照：姿态不足擦框锁死坠落** |
+| ![黄金夕阳障碍与矩形窄门](docs/figures/ui_obstacle_golden.png) | ![撞框电调锁死与坠落物理](docs/figures/ui_crash_physics.png) |
 
 ---
 
