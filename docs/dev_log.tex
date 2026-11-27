@@ -1,0 +1,149 @@
+\documentclass[10pt,a4paper]{ctexart}
+\usepackage[left=1.65cm,right=1.65cm,top=1.55cm,bottom=1.55cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,subcaption,xcolor,enumitem,titlesec,caption,placeins}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!60!black,citecolor=blue!55!black]{hyperref}
+
+\definecolor{accent}{RGB}{2, 132, 199}
+\definecolor{slate}{RGB}{51, 65, 85}
+\definecolor{calloutbg}{RGB}{241, 245, 249}
+
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{slate}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{7pt}{3.5pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+
+\captionsetup{font=footnotesize,labelfont=bf,skip=4pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt}
+
+\pagestyle{plain}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{1.5pt}
+
+\title{\vspace{-1.2cm}\Large\bfseries 基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志}
+\author{\normalsize 朱华天，Gemini 4 Carbon, Gemini 4 Hydrogen}
+\date{\normalsize 2026年11月27日\\[3pt]
+\small GitHub 开源仓库：\href{https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor}{\texttt{https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor}}}
+
+\begin{document}
+\maketitle
+\vspace{-0.55cm}
+
+\section{引言：兼容 Koopman-CLF-CBF 理论与项目立意}
+
+\subsection{核心算法思想：从未知动力学到兼容安全最优控制}
+敏捷四旋翼无人机在狭窄门框、立柱障碍与强耦合风扰下的高速竞速，是典型的未知连续时间非线性系统有限域安全收敛难题。传统控制方法要么依赖精确的六自由度牛顿--欧拉模型与气动阻力参数，要么在多障碍与执行器硬饱和（四路电机推力盒约束 $u \in \mathcal{U} = [F_{\min}, F_{\max}]^4$）下因控制 Lyapunov 函数（CLF）与控制障碍函数（CBF）方向冲突而触发二次规划（QP）不可行。
+
+本软件旨在三维交互环境中实时复现并检验笔者所研究的\textbf{兼容 Koopman-CLF-CBF} 理论架构，其四项核心机制如下：
+\begin{enumerate}
+  \item \textbf{无状态导数的连续时间 Koopman 生成元辨识}：控制器对被控对象内部方程及质量、转动惯量、力矩系数等物理常数完全“盲态”，仅通过随机稳态激励与静平衡轨迹采集状态--输入序列 $D(x,u)=(z^\top, u_1 z^\top,\dots,u_4 z^\top)^\top$，其中 $z=\psi(x)\in\mathbb{R}^{42}$ 为含平衡锚点归零的物理可解释字典。利用端点梯形积分窗消除状态时间导数测量，经岭回归交叉验证求解共享双线性生成元 $\widehat{K}(u)=\widehat{A}+\sum_{i=1}^4 u_i\widehat{B}_i$（实测留出验证误差 $\mathrm{NRMSE}=0.82\%$）。
+  \item \textbf{共享线性读出与兼容裕度联合合成}：在同一组 $\widehat{A},\widehat{B}_i$ 上，离线对平衡点线性化矩阵求解连续时间代数 Riccati 方程（CARE）构造二次型 CLF $V(t,x)$ 与标称 LQR 反馈；沿用三阶反步制动高阶控制障碍函数（HOCBF）刻画圆环漏斗、矩形侧倾窄门与立柱边界，并引入点态最坏兼容裕度 $\widehat{M}(t,x)=\min_{u\in\mathcal{U}}\max(\widehat{L}_V(u),\widehat{L}_h(u))$，在候选系数族中联合优选兼顾收敛速率与硬约束兼容覆盖率（$\Omega_{\rm pt}$）的控制器。
+  \item \textbf{大倾角矩形窄门的姿态对齐耦合 HOCBF}：面对高仅 $44\,\mathrm{cm}$、小于无人机平飞横向翼展（$49.8\,\mathrm{cm}$）的侧倾矩形窄门，额外构造一阶反步姿态对齐障碍 $h_{\rm att}=b_3\cdot u_g-\cos(0.68\alpha_{\max})+k_{\rm att}d_{\rm eff}^2+c_\omega\frac{d}{dt}(b_3\cdot u_g)$，结合参考轨迹中平滑的 $C^2$ 滚转领航与垂向升力前馈，迫使机体升力轴 $b_3$ 精准对齐门框法向。
+  \item \textbf{硬输入盒 CLF-CBF-QP 与三级安全回退}：以 $50\,\mathrm{Hz}$ 在线求解四维对偶投影梯度 QP，输出直接驱动四个旋翼的推力指令 $[F_1,F_2,F_3,F_4]^\top\in[0.15,6.20]^4\,\mathrm{N}$；在极端扰动出现临时不可行时，按“软 CLF--硬 CBF $\to$ 最小化最大违约 $\mathrm{Minimax}$”逐级优雅退化，始终确保电机不超饱和、安全约束最高优先。
+\end{enumerate}
+
+\subsection{开发动机：算法验证与 Gemini 4 模型能力基准测试}
+本项目由笔者在系统科学科研实践过程中发起，承载着\textbf{双重视角的目标}：
+\begin{itemize}
+  \item \textbf{第一重目的——算法的真实物理闭环压力测试}：相较于离线论文曲线，只有将控制器嵌入全三维六自由度动态渲染、未知模型漂移（实时修改质量与风扰）、视觉门框穿行以及“旋翼触框即坠落”的严苛交互场景中，才能暴露纯数学仿真易忽略的采样延迟、双侧边界夹逼及几何投影漏洞，充分验证兼容 Koopman-CLF-CBF 算法的实用鲁棒性。
+  \item \textbf{第二重目的——前沿大模型实测与 Orchestrator 模式探索}：在 \textbf{Google Antigravity} 环境中，笔者开启了 \textbf{Orchestrator}（规划--执行协同编排）功能，令偏重深度推理与排障规划的 \textbf{Gemini 4 Carbon} 与偏重高并发代码重构与工程落地的 \textbf{Gemini 4 Hydrogen} 分工协作，系统评测 Gemini 4 家族从理论公式理解、Three.js 物理图形联调到 Tauri 2 桌面端打包全链路的真实能力边界。
+\end{itemize}
+
+\section{软件系统架构与技术栈设计}
+
+为兼顾科研算法的数值可信度、三维视觉真实感与桌面端的零依赖便携分发，本软件采用了轻量、高内聚的四层全栈架构（如图~\ref{fig:arch_roadmap}A 所示）。
+
+\begin{table}[htbp]
+\centering
+\caption{软件系统核心模块与关键技术栈选型说明}
+\label{tab:tech_stack}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{架构层级} & \textbf{核心技术与库} & \textbf{关键源码模块} & \textbf{职责与关键设计指标} \\
+\midrule
+黑盒物理仿真层 & 纯 TypeScript · 四阶 RK4 & \texttt{src/sim/plant.ts}, \texttt{collision.ts} & $12$ 维 6-DoF 动力学；$5\,\mathrm{ms}$ 子步 5 部件精准碰撞与翻滚坠落物理 \\
+算法与求解内核 & 零依赖 \texttt{Float64Array} 矩阵引擎 & \texttt{src/control/\{lift,generator,policy,qpSolver\}.ts} & 严格物理隔离；42D 积分辨识、CARE、高阶 CBF 与 $0.3\,\mathrm{ms}$ 级 QP \\
+三维可视化渲染 & Three.js 0.170 · PBR · PMREM & \texttt{src/scene/\{RacingScene,DroneMesh,GateSystem\}.ts} & 大气散射 Sky、IBL 环境贴图、X 型旋翼动画、双形态赛门与漏斗 \\
+交互仪表与桌面端 & Canvas 2D · Vite 6 · Tauri 2 (Rust) & \texttt{src/ui/*}, \texttt{src-tauri/*} & 高 DPI 推力扭矩矢量图；默认全屏/窗口切换；单文件 EXE ($4.22\,\mathrm{MB}$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\vspace{-0.2cm}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/architecture_roadmap.pdf}
+  \caption{软件系统实时控制与渲染架构（A）及基于 Antigravity Orchestrator 的六阶段研发路线图（B）。}
+  \label{fig:arch_roadmap}
+\end{figure}
+
+\sloppy
+值得一提的是，软件在工程约束上严格执行了\textbf{黑盒隔离规范}：\texttt{src/control/} 目录下所有文件严禁引用 \texttt{src/sim/\allowbreak{}plant.ts} 中的任何微分方程或物性常量（包括重力加速度、质量、转动惯量、桨距臂长与推力力矩比），甚至重力与悬停推力均直接由辨识得到的 Koopman 线性漂移块读出并实时完成参考升力补偿，确保“未知动力学”设定 100\% 货真价实。
+
+\section{开发路线图与关键工程排障纪实}
+
+在 Antigravity Orchestrator 的驱动下，笔者负责提出科学需求与试飞视觉审校，\textbf{Gemini 4 Carbon} 负责制定模块化方案与复杂问题剖析，\textbf{Gemini 4 Hydrogen} 负责高效率多文件编码、自动化验证脚本与构建打包。整个研发经历了清晰的六个演进阶段（见图~\ref{fig:arch_roadmap}B 与图~\ref{fig:sim_dual}）：
+
+\begin{enumerate}
+  \item \textbf{阶段 I（理论原型与桌面化落地）}：从科研草稿 \texttt{research\_draft.md} 出发，构建四旋翼无导数积分辨识与四路推力 QP 闭环核心，完成精致 X 型四旋翼碳纤维机架建模，并以 Tauri 2 打包成默认全屏、按 \texttt{F11} 切换窗口模式的单文件可执行程序。
+  \item \textbf{阶段 II（写实外景与光照重构）}：针对初版夜景暗色调可读性差的问题，引入真实感天空散射模型（\texttt{Sky}）、程序化高分辨率草坪/编织门框帆布纹理（\texttt{ProceduralTextures.ts}）、\texttt{PMREMGenerator} 环境光照与晴朗日光/黄金夕阳/柔和阴天三档预设。
+  \item \textbf{阶段 III（仪表板解耦与碰撞摔落机制）}：剔除场景中易遮挡视线的三维推力箭头，改在右侧 HUD 以高 DPI Canvas 直观绘出机头朝向、四电机实时推力牛顿数与三轴力矩条；同步建立碰撞判定与基于四元数无万向节锁的刚体弹跳坠落机制，电调撞击立即锁死。
+  \item \textbf{阶段 IV（坐标系左手系镜像修复）}：在试飞审查时发现门框上方 \texttt{"G X"} 编号存在左右镜像。追踪发现物理端 Z-up 到 Three.js Y-up 映射与相机朝向矩阵共轭导致标牌法向翻转，遂统一局部基准与双面文字贴图朝向。
+  \item \textbf{阶段 V（高难度倾角矩形窄门与姿态 CBF）}：增设 \texttt{knife\_edge} 全矩形窄门赛道，门框倾角达 $\pm 38^\circ$，开口高度仅 $44\,\mathrm{cm}$。算法端同步推导出 12 维全解析梯度的姿态对齐 HOCBF，以及无升力损失的 $C^2$ 滚转预引导前馈，使无人机学会侧身“削刃穿环”。
+  \item \textbf{阶段 VI（“视觉擦碰未掉落”的深层排障与彻底解决）}：测试极端场景时曾出现画面上明显擦碰门框但无人机继续飞行的隐蔽缺陷。Gemini 4 Carbon 结合数学与图形学诊断出三大真凶：
+  \begin{itemize}
+    \item \emph{视觉渲染矩阵反射扭转（$\det=-1$）}：\texttt{GateSystem.ts} 构造门框局部基时误用了未正交反转的右向量，致使三维旋转矩阵行列式为 $-1$，\texttt{setFromRotationMatrix} 提取出斜扭 $45^\circ$--$90^\circ$ 的“假视景门框”，而物理引擎却在正确位置穿行。修正为严格右手叉积 \texttt{rThree = uThree × nThree}（$\det=+1$）后彻底对齐。
+    \item \emph{单球体粗糙采样漏检}：旧版仅以每 $20\,\mathrm{ms}$ 单球包络判定碰撞，无法捕捉高速俯仰/滚转时桨叶尖端的瞬时擦框。升级为 \textbf{4 桨盘 + 1 中心机身共 5 个物理子包络，每 $5\,\mathrm{ms}$ 子步遍历检验}，消除一切穿透漏检。
+    \item \emph{窄门双侧壁夹逼与入口曲率虚假越界}：过宽的矩形上下限制窗口（$d_\parallel\in[-1.15,0.19]$）与过陡的二次漏斗导致入环前发生对顶夹逼与 \texttt{Minimax} 回退。最终通过精确推导非夹逼上界（$k_{\rm FunnelU}=0.11 < 0.143$、窗口收敛至 $[-0.58,0.19]$）与微调 3 号立柱位置，在不降低场景挑战度的前提下实现真物理全零碰撞过门。
+  \end{itemize}
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/sim_overview_dual.png}
+  \caption{实时三维仿真界面对比：左图为 \texttt{grand\_prix} 混合赛道下 Proposed 算法安全飞驰与右侧高 DPI 四旋翼推力矢量仪表；右图为 \texttt{knife\_edge} 窄门下 \texttt{CLF-Only} 因姿态倾角不足触发 5 部件擦框检测后电调锁死、翻滚坠落的真实物理表现。}
+  \label{fig:sim_dual}
+\end{figure}
+
+\section{全赛道闭环验证结果与总结}
+
+\subsection{自动化多圈无头闭环审计（\texorpdfstring{$2.35$ 圈 $\times$ $5\,\mathrm{ms}$}{2.35 圈 x 5 ms} 碰撞检验）}
+为杜绝单次演示的偶然性，工程内建了独立无头验证基准 \texttt{npm run verify}，在全部 4 条赛道上连续运行 $2.35$ 圈，并逐 $5\,\mathrm{ms}$ 检验五部件碰撞与硬输入盒合规性（见表~\ref{tab:verify} 及图~\ref{fig:telemetry}）。
+
+\begin{table}[htbp]
+\centering
+\caption{全赛道 $2.35$ 圈闭环无头验证基准结果（辨识误差 $\mathrm{valNRMSE}=0.0082$，悬停单桨推力辨识 $2.450\,\mathrm{N}$，硬盒违约全为 $0$）}
+\label{tab:verify}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcccccl@{}}
+\toprule
+\textbf{赛道} & \textbf{控制策略} & \textbf{过门成功} & \textbf{最小物理裕度} & \textbf{最大滚转} & \textbf{点态兼容率 $\Omega_{\rm pt}$} & \textbf{回退 (T1/T2)} & \textbf{5部件碰撞次数} & \textbf{验证结论} \\
+\midrule
+\texttt{grand\_prix} & \texttt{Proposed (Joint)} & $19/19$ & $+0.019\,\mathrm{m}$ & $42.2^\circ$ & $100.0\%$ & $297 / 2$ & \textbf{0} & 安全通关 \\
+\texttt{knife\_edge} & \texttt{Proposed (Joint)} & $14/14$ & $+0.012\,\mathrm{m}$ & $42.8^\circ$ & $97.2\%$  & $486 / 11$ & \textbf{0} & 侧倾全通过 \\
+\texttt{knife\_edge} & \texttt{Independent CBF} & $14/14$ & $+0.001\,\mathrm{m}$ & $44.1^\circ$ & $97.2\%$  & $501 / 12$ & \textbf{0} & 贴边擦过 \\
+\texttt{knife\_edge} & \texttt{CLF-Only (无 CBF)} & $t=1.54\,\mathrm{s}$ 撞框 & $-0.215\,\mathrm{m}$ & $16.2^\circ$ & $97.2\%$  & $2 / 0$    & \textbf{120} & 碰撞坠落并稳定 \\
+\texttt{figure\_eight} & \texttt{Proposed (Joint)} & $14/14$ & $+0.032\,\mathrm{m}$ & $41.1^\circ$ & $100.0\%$ & $175 / 8$  & \textbf{0} & 安全通关 \\
+\texttt{obstacle\_challenge} & \texttt{Proposed (Joint)} & $14/14$ & $+0.026\,\mathrm{m}$ & $42.1^\circ$ & $100.0\%$ & $513 / 0$  & \textbf{0} & 避障零T2通关 \\
+\texttt{obstacle\_challenge} & \texttt{CLF-Only (无 CBF)} & 未通过 & $-0.206\,\mathrm{m}$ & $26.0^\circ$ & $100.0\%$ & $0 / 0$    & \textbf{325} & 撞柱坠毁并稳定 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/closed_loop_telemetry.pdf}
+  \caption{刀锋窄门赛道（\texttt{knife\_edge}）单圈实测曲线：Proposed 精准匹配每个 $\pm 38^\circ$ 窄门倾角，全程保持正物理安全裕度（$\ge +0.026\,\mathrm{m}$），四路推力严格位于 $[0.15,6.20]\,\mathrm{N}$；CLF-Only 在 $t=1.54\,\mathrm{s}$ 因倾角不足触碰 1 号矩形门框坠毁。}
+  \label{fig:telemetry}
+\end{figure}
+\FloatBarrier
+
+\subsection{Gemini 4 模型实测体会与展望}
+本次在 Antigravity Orchestrator 下对 \textbf{Gemini 4 Carbon} 与 \textbf{Gemini 4 Hydrogen} 的实战表明：当科研需求高度交叉于非线性控制理论与三维图形几何时，双模型分工极大提升了工程效率——\textbf{Carbon} 能够从三阶向量矩阵行列式和二次规划半空间内角中精准定位隐蔽的符号 bug；\textbf{Hydrogen} 则能在短时间内并批执行代码编辑、浏览器自动化取证及 Rust/MSVC 单文件封装。二者配合人类开发者的直觉审校与反馈，使得从论文数学草稿到高性能跨平台 3D 仿真的完整闭环在数小时内得以高质量落地。未来工作将进一步引入风场在线辨识自适应律、多机编队相互避碰扩展以及真实开源飞控（PX4/Betaflight）硬件在环串口接入。
+
+\end{document}

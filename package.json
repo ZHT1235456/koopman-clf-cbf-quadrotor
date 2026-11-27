@@ -1,0 +1,26 @@
+{
+  "name": "koopman-clf-cbf-quadrotor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Data-Driven Safe Convergence of Unknown Nonlinear X-Quadrotor Racing via Compatible Koopman-CLF-CBF",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "verify": "tsx scripts/verify_headless.ts",
+    "icons": "node scripts/generate_icons.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/three": "^0.170.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.3"
+  }
+}
