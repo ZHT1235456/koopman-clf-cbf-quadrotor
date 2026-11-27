@@ -1,0 +1,73 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{ctex}
+\usepackage{amsmath}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\small\sffamily,
+  >=Stealth,
+  start/.style={
+    rectangle, rounded corners=12pt,
+    draw=blue!55!black, thick, fill=blue!6,
+    minimum width=2.5cm, minimum height=0.88cm, align=center
+  },
+  proc/.style={
+    rectangle, rounded corners=4pt,
+    draw=teal!60!black, thick, fill=teal!5,
+    minimum width=2.5cm, minimum height=0.88cm, align=center
+  },
+  offproc/.style={
+    rectangle, rounded corners=4pt,
+    draw=blue!55!black, thick, fill=blue!5,
+    minimum width=2.55cm, minimum height=0.88cm, align=center
+  },
+  dec/.style={
+    diamond, aspect=2.15,
+    draw=orange!75!black, thick, fill=orange!8,
+    inner sep=1.5pt, minimum width=2.1cm, align=center
+  },
+  crash/.style={
+    rectangle, rounded corners=4pt,
+    draw=red!65!black, thick, fill=red!6,
+    minimum width=2.9cm, minimum height=0.85cm, align=center
+  },
+  arr/.style={->, thick, draw=black!70}
+]
+
+% Offline Initialization Row (y = 3.2)
+\node[start]   (n1) at (0.0,  3.2) {启动与载入赛道};
+\node[offproc] (n2) at (4.55, 3.2) {黑盒轨迹采样};
+\node[offproc] (n3) at (9.10, 3.2) {Koopman 积分辨识};
+\node[offproc] (n4) at (13.65,3.2) {兼容证书联合合成};
+
+\draw[arr] (n1) -- (n2);
+\draw[arr] (n2) -- (n3);
+\draw[arr] (n3) -- (n4);
+
+% Online 50 Hz Closed Loop (y = 0.85)
+\node[proc]  (m1) at (0.0,  0.85) {读取状态与参考};
+\node[proc]  (m2) at (3.35, 0.85) {硬盒 QP 求推力};
+\node[proc]  (m3) at (6.70, 0.85) {RK4 子步积分};
+\node[dec]   (m4) at (10.25,0.85) {发生碰撞？};
+\node[proc]  (m5) at (13.85,0.85) {Three.js 渲染与 HUD};
+\node[crash] (c1) at (10.25,-0.95) {电调锁死与坠落物理};
+
+% Transition Offline -> Online
+\draw[arr] (n4.south) -- ++(0,-0.65) -| (m1.north)
+  node[pos=0.25, fill=white, inner sep=2.5pt, font=\footnotesize] {进入 $50\,\mathrm{Hz}$ 实时闭环};
+
+% Main Loop Arrows
+\draw[arr] (m1) -- (m2);
+\draw[arr] (m2) -- (m3);
+\draw[arr] (m3) -- (m4);
+\draw[arr] (m4.east) -- node[above, font=\footnotesize] {否} (m5.west);
+\draw[arr] (m4.south) -- node[right, font=\footnotesize] {是} (c1.north);
+\draw[arr] (c1.east) -| (m5.south);
+
+% Frame Feedback Loop
+\draw[arr] (m5.east) -- ++(0.65,0) -- ++(0,-2.85) -| (m1.south)
+  node[pos=0.27, fill=white, inner sep=2.5pt, font=\footnotesize] {下一帧推进 ($\Delta t = 20\,\mathrm{ms}$)};
+
+\end{tikzpicture}
+\end{document}
