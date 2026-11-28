@@ -1,12 +1,12 @@
 # 基于 Koopman-CLF-CBF 的四旋翼无人机竞速模拟软件
 
-> **未知六自由度动力学 · 无状态导数积分辨识 · 四路电机推力硬盒 QP · SuperMimic 同台对照 · 物理碰撞坠毁机制**
+> **未知六自由度动力学 · 无状态导数积分辨识 · 四路推力箱式约束 QP · SuperMimic / +CBF 同台对照 · 物理碰撞坠毁机制**
 >
 > 作者：**朱华天**、**Gemini 4 Carbon**、**Gemini 4 Hydrogen**（基于 **Google Antigravity Orchestrator** 模式协同构建）
 >
 > 📄 技术文档：[《基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志》(PDF)](docs/dev_log.pdf) ｜ [LaTeX 源码](docs/dev_log.tex) ｜ 📦 [单文件桌面版下载 (Releases)](https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor/releases)
 
-![Grand Prix 混合赛道实飞画面](docs/figures/ui_grand_prix.png)
+![Grand Prix 混合赛道仿真运行画面](docs/figures/ui_grand_prix.png)
 
 ---
 
@@ -14,28 +14,30 @@
 
 本项目是基于 **Three.js + Vite + TypeScript + Tauri 2** 开发的写实风三维四旋翼无人机竞速物理仿真软件，服务于两项目标：
 
-1. **科研算法闭环验证与前沿基线对比**：将作者研究的 **兼容 Koopman-CLF-CBF（Compatible Koopman Control Lyapunov & Barrier Functions）** 框架落地到 12 维状态、4 路单桨推力输入 $[F_1, F_2, F_3, F_4] \in [0.35, 6.40]^4\,\mathrm{N}$ 的未知六自由度 X 型四旋翼竞速场景，并与 **SuperMimic**（Liao et al., CoRL 2026，可微世界模型 + 短时域想象 BPTT 策略）、**SuperMimic + CBF**（神经策略叠加在线硬屏障 QP 滤波）、**Independent CBF** 及 **CLF-Only** 同台闭环对比。
-2. **Gemini 4 与 Orchestrator 模式基准实测**：依托 **Google Antigravity** 的 **Orchestrator**（规划–执行双模型编排），由 **Gemini 4 Carbon**（理论建模与架构规划）与 **Gemini 4 Hydrogen**（工程实现、无头审计与打包分发）协同完成软件全栈研发。
+1. **科研算法闭环验证与前沿基线对比**：将作者研究的 **兼容 Koopman-CLF-CBF（Compatible Koopman Control Lyapunov & Barrier Functions）** 框架落地到 12 维状态、4 路单桨推力输入 $[F_1, F_2, F_3, F_4] \in [0.35, 6.40]^4\,\mathrm{N}$ 的未知六自由度 X 型四旋翼竞速场景，并与 **SuperMimic**（Liao et al., CoRL 2026，可微世界模型 + 短时域模型推演 BPTT 策略）、**SuperMimic + CBF**（神经策略叠加在线硬屏障 QP 滤波）、**Independent CBF** 及 **CLF-Only** 同台闭环对比。
+2. **Gemini 4 与 Orchestrator 模式基准实测**：依托 **Google Antigravity** 的 **Orchestrator**（规划–执行双模型编排），由 **Gemini 4 Carbon**（理论建模与架构规划）与 **Gemini 4 Hydrogen**（工程实现、自动化闭环验证与打包分发）协同完成软件全栈研发。
 
 ---
 
 ## 2. 核心算法与对照基线
 
-- **Proposed（兼容 Koopman-CLF-CBF）**：在偏航对齐、悬停锚点归零的 41 维物理观测空间 $z=\psi(x)$ 上利用梯形积分窗回归共享双线性生成元 $\widehat{K}(u)=\widehat{A}+\sum_{i=1}^4 u_i\widehat{B}_i$（$\mathrm{valNRMSE}=0.82\%$）；基于 $\widehat{K}(u)$ 构造 CARE 追踪 CLF、三阶制动空间 HOCBF 与窄门一阶姿态对齐 HOCBF，借助 Sion 极小极大兼容判据 $\widehat{M}(t,x)\le 0$ 离线联合合成参数，在线 $50\,\mathrm{Hz}$ 求解硬输入盒凸 QP 并配备“软 CLF--硬 CBF $\to$ Minimax”安全优先分级回退。
-- **SuperMimic（可微世界模型 + BPTT）**：读取同一份无导数黑盒轨迹数据集拟合悬停锚定残差神经世界模型（2 阶可微中点积分），并从世界模型提取 CARE 标称反馈初始化 `tanh` 硬限幅残差策略，在离线阶段通过 8 步想象展开与软存活加权反向传播更新网络；在线以 $7.3\text{--}7.5\,\mu\mathrm{s}$ 纯前向推理运行。
-- **SuperMimic + CBF（神经策略 + 硬屏障 QP 滤波）**：将 SuperMimic 神经输出 $u_{\mathrm{sm}}$ 直接送入纯硬输入盒 Koopman CBF-QP 安全滤波器（无 CLF 约束，不可行时退回 Minimax），实时检验“后置硬屏障护航”相比“定理 2 联合兼容合成（Proposed）”的边界差异。
+- **Proposed（兼容 Koopman-CLF-CBF）**：在偏航对齐、以悬停配平为基准零点的 41 维物理观测空间 $z=\psi(x)$ 上利用梯形积分窗回归共享双线性生成元 $\widehat{K}(u)=\widehat{A}+\sum_{i=1}^4 u_i\widehat{B}_i$（$\mathrm{valNRMSE}=0.82\%$）；基于 $\widehat{K}(u)$ 构造 CARE 追踪 CLF、三阶制动空间 HOCBF 与窄门一阶姿态对齐 HOCBF，借助 Sion 极小极大兼容判据 $\widehat{M}(t,x)\le 0$ 离线联合合成参数，在线 $50\,\mathrm{Hz}$ 求解箱式约束凸 QP 并配备“软 CLF--硬 CBF $\to$ Minimax”安全优先分级回退。
+- **SuperMimic（可微世界模型 + BPTT）**：读取同一份无导数黑盒轨迹数据集拟合以悬停配平为基准的残差神经世界模型（2 阶可微中点积分），并从世界模型提取 CARE 标称反馈初始化 `tanh` 硬限幅残差策略，在离线阶段通过 8 步可微模型前向推演与平滑安全存活权重反向传播更新网络；在线以 $7.3\text{--}7.5\,\mu\mathrm{s}$ 纯前向推理运行。
+- **SuperMimic + CBF（神经策略 + 硬屏障 QP 滤波）**：将 SuperMimic 神经输出 $u_{\mathrm{sm}}$ 直接送入纯箱式约束 Koopman CBF-QP 安全滤波器（无 CLF 约束，不可行时退回 Minimax），实时对比“神经策略叠加在线安全滤波”与“定理 2 联合兼容合成（Proposed）”的边界差异。
 
 ---
 
-## 3. 实机场景对比：多算法、多视角与碰撞坠落
+## 3. 仿真场景对比：多算法、多视角与碰撞坠落
 
 软件为 X 型无人机建模了 4 个旋转桨盘（横向翼展 $49.8\,\mathrm{cm}$）与中心机身共 5 个物理包络，按 $5\,\mathrm{ms}$ 子步检测地面、圆环门、侧倾矩形窄门（高度仅 $44\,\mathrm{cm}$）及障碍立柱碰撞。
 
 | `Proposed`：刀锋赛道尾随过矩形窄门 | `Proposed`：穿环特写视角 $\varphi=-29^\circ$ 对齐过门 |
 | :---: | :---: |
 | ![刀锋窄门大倾角穿环](docs/figures/ui_knife_edge.png) | ![穿环特写视角过矩形窄门](docs/figures/ui_rect_closeup.png) |
+| **`Proposed`：FPV 第一视角大倾角穿越矩形窄门** | **`Proposed`：自由环绕全景视角与安全着色轨迹** |
+| ![FPV 第一视角穿越矩形窄门](docs/figures/ui_fpv_rect.png) | ![自由环绕全景与轨迹](docs/figures/ui_orbit_overview.png) |
 | **`SuperMimic + CBF`：8 字窄门主动 CBF 姿态护航** | **`SuperMimic`：立体 8 字神经直推飞控界面** |
-| ![SuperMimic + CBF 实机护航](docs/figures/ui_supermimic_cbf.png) | ![SuperMimic 实机界面](docs/figures/ui_supermimic.png) |
+| ![SuperMimic + CBF 仿真护航](docs/figures/ui_supermimic_cbf.png) | ![SuperMimic 仿真界面](docs/figures/ui_supermimic.png) |
 | **`Proposed`：黄金夕阳立柱避障与矩形窄门** | **`CLF-Only` 对照：姿态不足擦框锁死坠落** |
 | ![黄金夕阳障碍与矩形窄门](docs/figures/ui_obstacle_golden.png) | ![撞框电调锁死与坠落物理](docs/figures/ui_crash_physics.png) |
 
@@ -52,13 +54,13 @@
 | **黑盒物理与碰撞层** | TypeScript · 四阶 RK4 · 四元数 | 12 维 6-DoF 动力学；5 部件 $5\,\mathrm{ms}$ 碰撞检测与地面翻滚弹跳 |
 | **多算法控制内核** | 零依赖 `Float64Array` 引擎 | 41D Koopman QP、SuperMimic 世界模型 BPTT 与 SuperMimic+CBF 滤波 |
 | **三维仿真渲染层** | Three.js 0.170 · PBR · PMREM | 大气散射 Sky、三档光照、程序化草坪/赛门贴图、4 视角相机 |
-| **交互仪表与桌面端** | Canvas 2D · Vite 6 · Tauri 2 | 高分屏四路推力与三轴力矩矢量图；默认全屏（`F11` 切换窗口）；`4.22 MB` 单文件 EXE |
+| **交互仪表与桌面端** | Canvas 2D · Vite 6 · Tauri 2 | 高分屏四路推力与三轴力矩矢量图；默认全屏（`F11` 切换窗口）；`4.23 MB` 单文件 EXE |
 
 ---
 
-## 5. 全赛道 15 工况闭环无头验证结果
+## 5. 全赛道 15 工况闭环验证结果
 
-运行 `npm run verify` 在全部 4 条赛道连续飞行 `2.35` 圈并逐 $5\,\mathrm{ms}$ 核验五部件碰撞与硬盒合规性（全工况四路推力 $[0.35, 6.40]\,\mathrm{N}$ 越界均为 `0`）：
+运行 `npm run verify` 在全部 4 条赛道连续飞行 `2.35` 圈并逐 $5\,\mathrm{ms}$ 核验五部件碰撞与四路推力箱式约束满足情况（全工况推力 $[0.35, 6.40]\,\mathrm{N}$ 越界次数均为 `0`）：
 
 | 赛道 | 控制策略 | 过门情况 | 最小物理裕度 | 最大滚转角 | 单步耗时 | 5 部件碰撞数 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -87,7 +89,7 @@
 ```bash
 npm install          # 安装依赖
 npm run dev          # 启动 Three.js 交互仿真界面
-npm run verify       # 运行全赛道 15 工况 2.35 圈 + 5ms 碰撞无头验证
+npm run verify       # 运行全赛道 15 工况 2.35 圈 + 5ms 碰撞无界面闭环验证
 npx tauri build --no-bundle   # 打包 Tauri 2 单文件桌面版 EXE（Windows 需 MSVC x64）
 ```
 

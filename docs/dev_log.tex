@@ -2,6 +2,10 @@
 \usepackage[left=1.8cm,right=1.8cm,top=1.5cm,bottom=1.5cm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,tabularx,graphicx,subcaption,xcolor,enumitem,titlesec,caption,placeins}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!60!black,citecolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdftitle={基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志},
+  pdfauthor={朱华天，Gemini 4 Carbon, Gemini 4 Hydrogen}
+}
 
 \definecolor{accent}{RGB}{2, 132, 199}
 \definecolor{slate}{RGB}{51, 65, 85}
@@ -23,7 +27,7 @@
 
 \title{\vspace{-1.15cm}\Large\bfseries 基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志}
 \author{\normalsize 朱华天，Gemini 4 Carbon, Gemini 4 Hydrogen}
-\date{\normalsize 2026年11月27日\\[3pt]
+\date{\normalsize 2026年11月28日\\[3pt]
 \small GitHub 开源仓库：\href{https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor}{\texttt{https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor}}}
 
 \begin{document}
@@ -32,7 +36,7 @@
 
 \section{引言与项目定位}
 
-在复杂障碍与狭长赛门环境下实现敏捷四旋翼无人机的安全高速穿越，是一类典型的\textbf{未知连续时间非线性系统受限稳定控制}问题：控制器既无法获知无人机精确的气动阻尼、惯量张量与力矩耦合参数，又必须确保四路旋翼推力严格位于电机物理推力盒之内，同时避免以高速惯性撞向门框或障碍立柱。
+在复杂障碍与狭长赛门环境下实现敏捷四旋翼无人机的安全高速穿越，是一类典型的\textbf{未知连续时间非线性系统受限稳定控制}问题：控制器既无法获知无人机精确的气动阻尼、惯量张量与力矩耦合参数，又必须确保四路旋翼推力严格位于电机物理推力上下限（箱式约束）之内，同时避免以高速惯性撞向门框或障碍立柱。
 
 笔者设计并实现了本款三维竞速物理模拟软件，服务于两项核心目标：
 \begin{itemize}
@@ -49,27 +53,27 @@
   \dot{x} = f(x) + \sum_{i=1}^{4} g_i(x) u_i, \qquad
   u \in \mathcal{U} = [F_{\min}, F_{\max}]^4 = [0.35,\, 6.40]^4\,\mathrm{N}.
 \end{equation}
-在惯性与执行器饱和条件下，若独立设计控制 Lyapunov 函数（CLF）与控制障碍函数（CBF），二者在障碍边界常向执行器索要方向相反的加速度，导致有限推力盒 $\mathcal{U}$ 内无公共可行解。
+在惯性与执行器饱和条件下，若独立设计控制 Lyapunov 函数（CLF）与控制障碍函数（CBF），二者在障碍边界常提出相互冲突的推力与力矩需求，导致有限推力约束集 $\mathcal{U}$ 内无公共可行解。
 
 \subsection{偏航对齐字典与无状态导数双线性 Koopman 辨识}
 
-方法在旋翼\textbf{偏航对齐且悬停锚定}的局部坐标系下构造 41 维可解释物理观测映射 $z = \psi(x) \in \mathbb{R}^{41}$，涵盖局部状态、二次阻尼、陀螺耦合、三角推力倾斜及欧拉运动学余项。在无穷小 Koopman 生成元框架下建立双线性代理动力学，并通过零阶保持常值激励区间 $[t_k,t_{k+1}]$ 的梯形积分窗回归消除状态时间导数 $\dot{x}$ 测量：
+方法在旋翼\textbf{偏航对齐且以悬停配平为基准零点}的局部坐标系下构造 41 维可解释物理观测映射 $z = \psi(x) \in \mathbb{R}^{41}$，涵盖局部状态、二次阻尼、陀螺耦合、三角推力倾斜及欧拉运动学余项。在无穷小 Koopman 生成元框架下建立双线性代理动力学，并通过零阶保持常值激励区间 $[t_k,t_{k+1}]$ 的梯形积分窗回归避免对状态时间导数 $\dot{x}$ 的直接测量：
 \begin{equation}
   \dot{z} = \Bigl(\widehat{A} + \sum_{i=1}^{4} u_i \widehat{B}_i\Bigr) z + d(x,u), \qquad
   \frac{z_{k+1}-z_k}{\Delta t} \approx \Theta \, \frac{D(x_k,u_k) + D(x_{k+1},u_k)}{2},
 \end{equation}
-其中 $\Theta=[\widehat{A}\ \widehat{B}_1\ \cdots\ \widehat{B}_4]$，$D(x,u)=(z^\top,u_1z^\top,\dots,u_4z^\top)^\top$。经验证集岭正则寻优所得双线性模型留出验证误差仅 $\mathrm{valNRMSE}=0.82\%$。
+其中 $\Theta=[\widehat{A}\ \widehat{B}_1\ \cdots\ \widehat{B}_4]$，$D(x,u)=(z^\top,u_1z^\top,\dots,u_4z^\top)^\top$。经验证集岭正则寻优，所得双线性模型在验证集上的归一化均方根误差仅 $\mathrm{valNRMSE}=0.82\%$。
 
-\subsection{共享证书构造、Sion 极小极大兼容性与硬盒 QP}
+\subsection{共享证书构造、Sion 极小极大兼容性与箱式约束 QP}
 
 所有证书均复用同一组生成元 $(\widehat{A},\widehat{B}_i)$ 求导：
 \begin{enumerate}
-  \item \textbf{CARE 追踪 CLF 与抗惯性/姿态耦合 HOCBF}：由悬停线性化矩阵求解 CARE 构造二次型 CLF $V(t,x)=e^\top P e$；对空间边界与门环构造三阶反步制动 HOCBF，并针对开口高 $44\,\mathrm{cm}$（小于平飞翼展 $49.8\,\mathrm{cm}$）的侧倾矩形窄门附加一阶反步姿态对齐障碍：
+  \item \textbf{CARE 追踪 CLF 与抗惯性/姿态耦合 HOCBF}：由悬停线性化矩阵求解 CARE 构造二次型 CLF $V(t,x)=e^\top P e$；对空间边界与门环构造三阶反步制动高阶控制障碍函数（HOCBF），并针对开口高 $44\,\mathrm{cm}$（小于平飞翼展 $49.8\,\mathrm{cm}$）的侧倾矩形窄门附加一阶姿态对齐控制障碍函数：
   \begin{equation}
     h_{\rm att}(x) = b_3 \cdot u_g - \cos(0.68\,\alpha_{\max}) + k_{\rm att} d_{\rm eff}^2 + c_\omega \frac{d}{dt}(b_3 \cdot u_g) \ge 0.
   \end{equation}
 
-  \item \textbf{盒约束极小极大兼容性判据（Proposed 核心）}：记归一化仿射证书约束为 $\widehat{L}_j(u)=a_j+b_j^\top u \le 0$。由 Sion 极小极大定理，硬盒 $\mathcal{U}=u_c+[-r,r]$ 内存在公共可行输入当且仅当最坏兼容裕度 $\widehat{M}(t,x)\le 0$：
+  \item \textbf{箱式约束极小极大兼容性判据（Proposed 核心）}：记归一化仿射证书约束为 $\widehat{L}_j(u)=a_j+b_j^\top u \le 0$。由 Sion 极小极大定理，箱式约束 $\mathcal{U}=u_c+[-r,r]$ 内存在公共可行输入当且仅当最坏兼容裕度 $\widehat{M}(t,x)\le 0$：
   \begin{equation}
     \widehat{M}(t,x) = \min_{u\in\mathcal{U}} \max_{0\le j\le q_b} \widehat{L}_j(u)
     = \max_{\alpha \in \Delta_{q_b+1}} \left\{ \alpha^\top a + \Bigl(\sum_j \alpha_j b_j\Bigr)^\top u_c - \sum_{i=1}^4 r_i \Bigl|\sum_j \alpha_j b_{ji}\Bigr| \right\} \le 0.
@@ -84,13 +88,13 @@
 
 软件同场实现了源自 Liao 等（CoRL 2026）的 \textbf{SuperMimic-Quad} 及其安全滤波变体：
 \begin{itemize}
-  \item \textbf{SuperMimic}：仅读取与 Koopman 完全相同的黑盒轨迹，拟合悬停锚定残差神经世界模型（2 阶可微中点积分，$4$ 步验证 $\mathrm{RMSE}=4.06\%$），提取 CARE 标称反馈后经 $H=8$ 步想象 BPTT 训练 $\tanh$ 硬限幅神经策略，并引入软存活权重 $\widehat{s}_{\rm surv}(x)=\sigma\bigl((\underline{m}(x)+0.015)/0.022\bigr)$，在线以微秒级前向推理执行。
-  \item \textbf{SuperMimic+CBF}：将神经策略推力 $u_{\rm sm}(t,x)$ 作为标称输入，在线叠加同一套硬输入盒 Koopman CBF-QP 安全滤波器 $\min_{u\in\mathcal{U}} \tfrac{1}{2}\|u - u_{\rm sm}\|^2 \text{ s.t. } \widehat{L}_{h_j}(u) \le 0$（无 CLF 约束，不可行时退回 Minimax），检验“神经策略后置硬屏障”与“联合兼容合成（Proposed）”的差异。
+  \item \textbf{SuperMimic}：仅读取与 Koopman 完全相同的黑盒轨迹，拟合以悬停配平为基准的残差神经世界模型（2 阶可微中点积分，$4$ 步验证 $\mathrm{RMSE}=4.06\%$），提取 CARE 标称反馈后经 $H=8$ 步可微模型前向推演与跨时反向传播（BPTT）训练 $\tanh$ 硬限幅神经策略，并引入平滑安全存活权重 $\widehat{s}_{\rm surv}(x)=\sigma\bigl((\underline{m}(x)+0.015)/0.022\bigr)$，在线以微秒级前向推理执行。
+  \item \textbf{SuperMimic+CBF}：将神经策略推力 $u_{\rm sm}(t,x)$ 作为标称输入，在线叠加同一套箱式约束 Koopman CBF-QP 安全滤波器 $\min_{u\in\mathcal{U}} \tfrac{1}{2}\|u - u_{\rm sm}\|^2 \text{ s.t. } \widehat{L}_{h_j}(u) \le 0$（无 CLF 约束，不可行时退回 Minimax），对比“神经策略叠加在线安全滤波”与“联合兼容合成（Proposed）”的闭环差异。
 \end{itemize}
 
 \section{软件技术栈与运行流程}
 
-软件按“黑盒物理--控制内核--三维视景--桌面端”四层严格解耦（表~\ref{tab:tech_stack}、图~\ref{fig:software_flowchart} 及实机画廊图~\ref{fig:sim_gallery}），控制目录 \texttt{src/control/} 严禁访问被控对象物理方程与常量。
+软件按“黑盒物理--控制内核--三维视景--桌面端”四层严格解耦（表~\ref{tab:tech_stack}、图~\ref{fig:software_flowchart} 及三维仿真界面图~\ref{fig:sim_gallery}），控制目录 \texttt{src/control/} 严禁访问被控对象物理方程与常量。
 
 \begin{table}[ht!]
 \centering
@@ -104,52 +108,62 @@
 黑盒物理与碰撞层 & TS · RK4 · 四元数 & \texttt{src/sim/} & 12 维 6-DoF 动力学，5 部件 $5\,\mathrm{ms}$ 碰撞坠落 \\
 多算法控制内核 & 零依赖 \texttt{Float64Array} & \texttt{src/control/} & 41D Koopman QP、SuperMimic 与 +CBF 滤波 \\
 三维可视化渲染层 & Three.js · PBR · IBL & \texttt{src/scene/} & 大气 Sky 光照、程序化纹理、X 型四旋翼 \\
-交互仪表与桌面端 & Canvas · Vite · Tauri 2 & \texttt{src/ui/,src-tauri/} & 高分屏推力仪表、全屏切换、$4.22\,\mathrm{MB}$ EXE \\
+交互仪表与桌面端 & Canvas · Vite · Tauri 2 & \texttt{src/ui/,src-tauri/} & 高分屏推力仪表、全屏切换、$4.23\,\mathrm{MB}$ EXE \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/software_flowchart.pdf}
+  \includegraphics[width=0.86\textwidth]{figures/software_flowchart.pdf}
   \caption{四旋翼竞速模拟软件离线辨识/策略训练与 $50\,\mathrm{Hz}$ 在线闭环运行流程图。}
   \label{fig:software_flowchart}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.47\textwidth}
+  \begin{subfigure}[t]{0.455\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_grand_prix.png}
     \caption{Proposed：\texttt{grand\_prix} 晴空尾随与矢量仪表}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.47\textwidth}
+  \begin{subfigure}[t]{0.455\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_rect_closeup.png}
     \caption{Proposed：穿环特写侧倾 $-29^\circ$ 过矩形窄门}
   \end{subfigure}\\[3pt]
-  \begin{subfigure}[t]{0.47\textwidth}
+  \begin{subfigure}[t]{0.455\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/ui_fpv_rect.png}
+    \caption{Proposed：FPV 第一视角大倾角穿越矩形窄门}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.455\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/ui_orbit_overview.png}
+    \caption{Proposed：自由环绕全景视角与安全着色轨迹}
+  \end{subfigure}\\[3pt]
+  \begin{subfigure}[t]{0.455\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_supermimic_cbf.png}
-    \caption{SuperMimic+CBF：8 字窄门实飞与主动 QP 护航}
+    \caption{SuperMimic+CBF：8 字窄门仿真与主动 QP 护航}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.47\textwidth}
+  \begin{subfigure}[t]{0.455\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_crash_physics.png}
     \caption{CLF-Only：关闭安全屏障后窄门擦框坠落锁死}
   \end{subfigure}
-  \caption{实机三维交互仿真多算法、多视角与安全--失效对比界面截图。}
+  \caption{三维交互仿真多算法、多视角与安全--失效对比界面截图。}
   \label{fig:sim_gallery}
 \end{figure}
 \FloatBarrier
 
 \section{全赛道闭环对比验证与总结}
 
-内置无头审计基准 \texttt{npm run verify} 在 4 条赛道上连续运行 $2.35$ 圈，逐 $5\,\mathrm{ms}$ 子步检验 5 部件碰撞与四路电机硬框合规性（见表~\ref{tab:verify} 与图~\ref{fig:telemetry}）。
+内置无界面自动化验证脚本 \texttt{npm run verify} 在 4 条赛道上连续运行 $2.35$ 圈，逐 $5\,\mathrm{ms}$ 子步检验 5 部件碰撞与四路电机推力约束满足情况（见表~\ref{tab:verify} 与图~\ref{fig:telemetry}）。
 
 \begin{table}[ht!]
 \centering
-\caption{全赛道 $2.35$ 圈 15 工况闭环审计结果（全工况四路推力硬盒 $[0.35, 6.40]\,\mathrm{N}$ 越界均为 $0$）}
+\caption{全赛道 $2.35$ 圈 15 工况闭环验证结果（全工况四路推力约束 $[0.35, 6.40]\,\mathrm{N}$ 越界次数均为 $0$）}
 \label{tab:verify}
 \footnotesize
 \renewcommand{\arraystretch}{1.02}
@@ -179,12 +193,12 @@
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\textwidth]{figures/closed_loop_telemetry.pdf}
-  \caption{刀锋窄门赛道（\texttt{knife\_edge}）四方案实测对比：Proposed 全程精准对准 $\pm 38^\circ$ 窄门且零碰撞；SuperMimic+CBF 虽将全赛道碰撞显著压低但仍因神经标称轨迹未考虑门前协同偏置而在 $t=1.46\,\mathrm{s}$ 擦框；SuperMimic 与 CLF-Only 分别在 $t=1.48\,\mathrm{s}$ 与 $1.54\,\mathrm{s}$ 撞框坠毁。}
+  \includegraphics[width=0.68\textwidth]{figures/closed_loop_telemetry.pdf}
+  \caption{刀锋窄门赛道（\texttt{knife\_edge}）四方案实测对比：Proposed 全程精准对准 $\pm 38^\circ$ 窄门且零碰撞；SuperMimic+CBF 虽将全赛道碰撞显著压低，但因神经标称策略缺少过门前的协同侧倾引导，仍在 $t=1.46\,\mathrm{s}$ 擦碰门框；SuperMimic 与 CLF-Only 分别在 $t=1.48\,\mathrm{s}$ 与 $1.54\,\mathrm{s}$ 撞框坠毁。}
   \label{fig:telemetry}
 \end{figure}
 \FloatBarrier
 
-\noindent\textbf{总结：} 本 15 工况对照验证清晰揭示了“学习策略”与“联合安全控制”的互补边界：\textbf{SuperMimic} 凭借离线可微想象实现了微秒级（$7.3\text{--}7.5\,\mu\mathrm{s}$）极速响应，但缺少硬屏障导致窄门与立柱碰撞高发；加装在线硬屏障滤波的 \textbf{SuperMimic+CBF} 将各赛道碰撞次数压低 $31\%\text{--}82\%$（障碍赛从 494 次降至 89 次，刀锋赛过门率升至 $14/14$），但因其神经策略未参与定理 2 兼容性联合设计，仍会在极限咽喉处触发执行器饱和回退；唯有 \textbf{Proposed (Koopman-CLF-CBF)} 以约 $67\text{--}87\,\mu\mathrm{s}$ 求解凸 QP 并在全赛道实现严格正安全裕度与全程零碰撞。同时，Google Antigravity Orchestrator 下 \textbf{Gemini 4 Carbon} 与 \textbf{Gemini 4 Hydrogen} 的协作充分验证了高复杂科研仿真工程落地的可靠性。
+\noindent\textbf{总结：} 本 15 工况对照验证清晰揭示了“学习策略”与“联合安全控制”的互补边界：\textbf{SuperMimic} 凭借离线可微模型推演实现了微秒级（$7.3\text{--}7.5\,\mu\mathrm{s}$）极速响应，但缺少硬屏障导致窄门与立柱碰撞高发；加装在线硬屏障滤波的 \textbf{SuperMimic+CBF} 将各赛道碰撞次数压低 $31\%\text{--}82\%$（障碍赛从 494 次降至 89 次，刀锋赛过门率升至 $14/14$），但因其神经策略未参与定理 2 兼容性联合设计，仍会在狭窄门洞与近障边界处触发执行器饱和回退；唯有 \textbf{Proposed (Koopman-CLF-CBF)} 以约 $67\text{--}87\,\mu\mathrm{s}$ 求解凸 QP 并在全赛道实现严格正安全裕度与全程零碰撞。同时，Google Antigravity Orchestrator 下 \textbf{Gemini 4 Carbon} 与 \textbf{Gemini 4 Hydrogen} 的协作充分验证了复杂科研仿真系统高效开发与工程落地的可行性。
 
 \end{document}
