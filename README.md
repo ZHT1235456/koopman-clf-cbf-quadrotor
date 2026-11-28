@@ -4,7 +4,7 @@
 >
 > 作者：**朱华天**、**Gemini 4 Carbon**、**Gemini 4 Hydrogen**（基于 **Google Antigravity Orchestrator** 模式协同构建）
 >
-> 📄 技术文档：[《基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志》(PDF)](docs/dev_log.pdf) ｜ [LaTeX 源码](docs/dev_log.tex) ｜ 📦 [单文件桌面版下载 (Releases)](https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor/releases)
+> 📄 技术文档：[《基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志》(PDF)](docs/基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志.pdf) ｜ [LaTeX 源码](docs/dev_log.tex) ｜ 📦 [单文件桌面版下载 (Releases)](https://github.com/ZHT1235456/koopman-clf-cbf-quadrotor/releases)
 
 ![Grand Prix 混合赛道仿真运行画面](docs/figures/ui_grand_prix.png)
 
