@@ -8,17 +8,17 @@
 
 \titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries\color{slate}}{\thesubsection}{0.55em}{}
-\titlespacing*{\section}{0pt}{8pt}{3.5pt}
-\titlespacing*{\subsection}{0pt}{5pt}{2.5pt}
+\titlespacing*{\section}{0pt}{6.5pt}{2.5pt}
+\titlespacing*{\subsection}{0pt}{4.5pt}{2pt}
 
-\captionsetup{font=small,labelfont=bf,skip=4pt}
-\setlist[itemize]{leftmargin=1.5em,itemsep=1.5pt,topsep=2.5pt,parsep=0.5pt}
-\setlist[enumerate]{leftmargin=1.5em,itemsep=1.5pt,topsep=2.5pt,parsep=0.5pt}
+\captionsetup{font=small,labelfont=bf,skip=3.5pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0.5pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0.5pt}
 
-\linespread{1.18}
+\linespread{1.15}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{2.5pt}
-\renewcommand{\arraystretch}{1.12}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.08}
 \sloppy
 
 \title{\vspace{-1.15cm}\Large\bfseries 基于Koopman-CLF-CBF的四旋翼无人机竞速模拟软件开发日志}
@@ -36,7 +36,7 @@
 
 笔者设计并实现了本款三维竞速物理模拟软件，服务于两项核心目标：
 \begin{itemize}
-  \item \textbf{自主控制理论的物理闭环验证}：在全三维六自由度黑盒仿真与真实碰撞判定环境下，对照验证笔者提出的\textbf{兼容 Koopman-CLF-CBF} 与近年主流可微世界模型策略方法 \textbf{SuperMimic} 在安全性、敏捷度及实时算力上的边界。
+  \item \textbf{自主控制理论的物理闭环验证}：在全三维六自由度黑盒仿真与真实碰撞判定环境下，对照验证笔者提出的\textbf{兼容 Koopman-CLF-CBF}、可微世界模型策略 \textbf{SuperMimic} 及其加装硬屏障滤波的混合基线 \textbf{SuperMimic+CBF} 在安全性、敏捷度及实时算力上的边界。
   \item \textbf{Gemini 4 模型与 Orchestrator 模式实测}：在 \textbf{Google Antigravity} 平台启用 \textbf{Orchestrator}（规划--执行双模型协同编排），由 \textbf{Gemini 4 Carbon} 与 \textbf{Gemini 4 Hydrogen} 协同完成科学计算内核、Three.js 物理可视化与 Tauri 2 桌面应用开发。
 \end{itemize}
 
@@ -80,9 +80,13 @@
   \end{equation}
 \end{enumerate}
 
-\subsection{对照基线：SuperMimic 可微世界模型策略学习}
+\subsection{对照基线：SuperMimic 与 SuperMimic+CBF 混合安全滤波}
 
-软件同场实现了源自 Liao 等（CoRL 2026）的 \textbf{SuperMimic-Quad} 固定数据基线：控制器仅读取与 Koopman 完全相同的黑盒采样轨迹，拟合悬停锚定残差神经网络世界模型（2 阶可微中点积分，$4$ 步验证 $\mathrm{RMSE}=4.06\%$），继而从世界模型提取 CARE 标称反馈，通过 $H=8$ 步离线想象展开与跨时反向传播（BPTT）训练受 $\tanh$ 硬限幅的残差神经网络策略，最大化经软存活权重 $\widehat{s}_{\rm surv}(x)=\sigma\bigl((\underline{m}(x)+0.015)/0.022\bigr)$ 加权的解析追踪回报。与 \textbf{Proposed} 在线显式求解硬约束 QP 不同，SuperMimic 将优化代价摊销至离线训练阶段，在线以微秒级纯前向推理运行，但缺少在线硬屏障逐拍兜底。
+软件同场实现了源自 Liao 等（CoRL 2026）的 \textbf{SuperMimic-Quad} 及其安全滤波变体：
+\begin{itemize}
+  \item \textbf{SuperMimic}：仅读取与 Koopman 完全相同的黑盒轨迹，拟合悬停锚定残差神经世界模型（2 阶可微中点积分，$4$ 步验证 $\mathrm{RMSE}=4.06\%$），提取 CARE 标称反馈后经 $H=8$ 步想象 BPTT 训练 $\tanh$ 硬限幅神经策略，并引入软存活权重 $\widehat{s}_{\rm surv}(x)=\sigma\bigl((\underline{m}(x)+0.015)/0.022\bigr)$，在线以微秒级前向推理执行。
+  \item \textbf{SuperMimic+CBF}：将神经策略推力 $u_{\rm sm}(t,x)$ 作为标称输入，在线叠加同一套硬输入盒 Koopman CBF-QP 安全滤波器 $\min_{u\in\mathcal{U}} \tfrac{1}{2}\|u - u_{\rm sm}\|^2 \text{ s.t. } \widehat{L}_{h_j}(u) \le 0$（无 CLF 约束，不可行时退回 Minimax），检验“神经策略后置硬屏障”与“联合兼容合成（Proposed）”的差异。
+\end{itemize}
 
 \section{软件技术栈与运行流程}
 
@@ -98,7 +102,7 @@
 \textbf{软件层级} & \textbf{核心技术选型} & \textbf{源码路径} & \textbf{关键工程职责} \\
 \midrule
 黑盒物理与碰撞层 & TS · RK4 · 四元数 & \texttt{src/sim/} & 12 维 6-DoF 动力学，5 部件 $5\,\mathrm{ms}$ 碰撞坠落 \\
-多算法控制内核 & 零依赖 \texttt{Float64Array} & \texttt{src/control/} & 41D Koopman 辨识/QP 与 SuperMimic BPTT 策略 \\
+多算法控制内核 & 零依赖 \texttt{Float64Array} & \texttt{src/control/} & 41D Koopman QP、SuperMimic 与 +CBF 滤波 \\
 三维可视化渲染层 & Three.js · PBR · IBL & \texttt{src/scene/} & 大气 Sky 光照、程序化纹理、X 型四旋翼 \\
 交互仪表与桌面端 & Canvas · Vite · Tauri 2 & \texttt{src/ui/,src-tauri/} & 高分屏推力仪表、全屏切换、$4.22\,\mathrm{MB}$ EXE \\
 \bottomrule
@@ -114,22 +118,22 @@
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.48\textwidth}
+  \begin{subfigure}[t]{0.47\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_grand_prix.png}
     \caption{Proposed：\texttt{grand\_prix} 晴空尾随与矢量仪表}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.48\textwidth}
+  \begin{subfigure}[t]{0.47\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_rect_closeup.png}
     \caption{Proposed：穿环特写侧倾 $-29^\circ$ 过矩形窄门}
-  \end{subfigure}\\[4pt]
-  \begin{subfigure}[t]{0.48\textwidth}
+  \end{subfigure}\\[3pt]
+  \begin{subfigure}[t]{0.47\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{figures/ui_supermimic.png}
-    \caption{SuperMimic：\texttt{figure\_eight} 神经直推运行界面}
+    \includegraphics[width=\textwidth]{figures/ui_supermimic_cbf.png}
+    \caption{SuperMimic+CBF：8 字窄门实飞与主动 QP 护航}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.48\textwidth}
+  \begin{subfigure}[t]{0.47\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/ui_crash_physics.png}
     \caption{CLF-Only：关闭安全屏障后窄门擦框坠落锁死}
@@ -145,37 +149,42 @@
 
 \begin{table}[ht!]
 \centering
-\caption{全赛道 $2.35$ 圈 11 工况闭环审计结果（全工况四路推力硬盒 $[0.35, 6.40]\,\mathrm{N}$ 越界均为 $0$）}
+\caption{全赛道 $2.35$ 圈 15 工况闭环审计结果（全工况四路推力硬盒 $[0.35, 6.40]\,\mathrm{N}$ 越界均为 $0$）}
 \label{tab:verify}
-\small
-\setlength{\tabcolsep}{4pt}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lllcccr@{}}
 \toprule
 \textbf{赛道} & \textbf{控制策略} & \textbf{过门成功} & \textbf{最小物理裕度} & \textbf{最大滚转} & \textbf{单步耗时} & \textbf{5部件碰撞次数} \\
 \midrule
-\texttt{grand\_prix} & \texttt{Proposed (Joint)} & $19/19$ & $+0.019\,\mathrm{m}$ & $42.2^\circ$ & $81.7\,\mu\mathrm{s}$ & \textbf{0} \\
-\texttt{grand\_prix} & \texttt{SuperMimic} & $19/19$ & $-0.051\,\mathrm{m}$ & $31.7^\circ$ & $\mathbf{7.6\,\mu\mathrm{s}}$ & 122 \\
-\texttt{knife\_edge} & \texttt{Proposed (Joint)} & $14/14$ & $+0.012\,\mathrm{m}$ & $42.8^\circ$ & $85.6\,\mu\mathrm{s}$ & \textbf{0} \\
-\texttt{knife\_edge} & \texttt{SuperMimic} & $12/14$ & $-0.195\,\mathrm{m}$ & $35.8^\circ$ & $\mathbf{6.9\,\mu\mathrm{s}}$ & 397 \\
-\texttt{knife\_edge} & \texttt{Independent CBF} & $14/14$ & $+0.001\,\mathrm{m}$ & $44.1^\circ$ & $90.3\,\mu\mathrm{s}$ & \textbf{0} \\
-\texttt{knife\_edge} & \texttt{CLF-Only (对照)} & $t=1.54\,\mathrm{s}$ 撞 1 门 & $-0.215\,\mathrm{m}$ & $16.2^\circ$ & $28.6\,\mu\mathrm{s}$ & 120 \\
-\texttt{figure\_eight} & \texttt{Proposed (Joint)} & $14/14$ & $+0.032\,\mathrm{m}$ & $41.1^\circ$ & $69.1\,\mu\mathrm{s}$ & \textbf{0} \\
-\texttt{figure\_eight} & \texttt{SuperMimic} & $14/14$ & $-0.060\,\mathrm{m}$ & $31.9^\circ$ & $\mathbf{7.1\,\mu\mathrm{s}}$ & 32 \\
-\texttt{obstacle\_challenge} & \texttt{Proposed (Joint)} & $14/14$ & $+0.026\,\mathrm{m}$ & $42.1^\circ$ & $117.4\,\mu\mathrm{s}$ & \textbf{0} \\
-\texttt{obstacle\_challenge} & \texttt{SuperMimic} & $14/14$ & $-0.191\,\mathrm{m}$ & $37.1^\circ$ & $\mathbf{7.9\,\mu\mathrm{s}}$ & 494 \\
-\texttt{obstacle\_challenge} & \texttt{CLF-Only (对照)} & 撞柱失败 & $-0.206\,\mathrm{m}$ & $26.0^\circ$ & $22.5\,\mu\mathrm{s}$ & 325 \\
+\texttt{grand\_prix} & \texttt{Proposed (Joint)} & $19/19$ & $+0.019\,\mathrm{m}$ & $42.2^\circ$ & $80.7\,\mu\mathrm{s}$ & \textbf{0} \\
+\texttt{grand\_prix} & \texttt{SuperMimic+CBF} & $17/19$ & $-0.262\,\mathrm{m}$ & $46.1^\circ$ & $68.2\,\mu\mathrm{s}$ & 84 \\
+\texttt{grand\_prix} & \texttt{SuperMimic} & $19/19$ & $-0.051\,\mathrm{m}$ & $31.7^\circ$ & $\mathbf{7.3\,\mu\mathrm{s}}$ & 122 \\
+\texttt{knife\_edge} & \texttt{Proposed (Joint)} & $14/14$ & $+0.012\,\mathrm{m}$ & $42.8^\circ$ & $85.2\,\mu\mathrm{s}$ & \textbf{0} \\
+\texttt{knife\_edge} & \texttt{SuperMimic+CBF} & $14/14$ & $-0.090\,\mathrm{m}$ & $42.3^\circ$ & $67.4\,\mu\mathrm{s}$ & 253 \\
+\texttt{knife\_edge} & \texttt{SuperMimic} & $12/14$ & $-0.195\,\mathrm{m}$ & $35.8^\circ$ & $\mathbf{7.5\,\mu\mathrm{s}}$ & 397 \\
+\texttt{knife\_edge} & \texttt{Independent CBF} & $14/14$ & $+0.001\,\mathrm{m}$ & $44.1^\circ$ & $87.8\,\mu\mathrm{s}$ & \textbf{0} \\
+\texttt{knife\_edge} & \texttt{CLF-Only (对照)} & $t=1.54\,\mathrm{s}$ 撞 1 门 & $-0.215\,\mathrm{m}$ & $16.2^\circ$ & $22.8\,\mu\mathrm{s}$ & 120 \\
+\texttt{figure\_eight} & \texttt{Proposed (Joint)} & $14/14$ & $+0.032\,\mathrm{m}$ & $41.1^\circ$ & $66.9\,\mu\mathrm{s}$ & \textbf{0} \\
+\texttt{figure\_eight} & \texttt{SuperMimic+CBF} & $14/14$ & $-0.051\,\mathrm{m}$ & $39.9^\circ$ & $56.2\,\mu\mathrm{s}$ & 10 \\
+\texttt{figure\_eight} & \texttt{SuperMimic} & $14/14$ & $-0.060\,\mathrm{m}$ & $31.9^\circ$ & $\mathbf{7.5\,\mu\mathrm{s}}$ & 32 \\
+\texttt{obstacle\_challenge} & \texttt{Proposed (Joint)} & $14/14$ & $+0.026\,\mathrm{m}$ & $42.1^\circ$ & $87.1\,\mu\mathrm{s}$ & \textbf{0} \\
+\texttt{obstacle\_challenge} & \texttt{SuperMimic+CBF} & $14/14$ & $-0.086\,\mathrm{m}$ & $54.0^\circ$ & $68.6\,\mu\mathrm{s}$ & 89 \\
+\texttt{obstacle\_challenge} & \texttt{SuperMimic} & $14/14$ & $-0.191\,\mathrm{m}$ & $37.1^\circ$ & $\mathbf{7.3\,\mu\mathrm{s}}$ & 494 \\
+\texttt{obstacle\_challenge} & \texttt{CLF-Only (对照)} & 撞柱失败 & $-0.206\,\mathrm{m}$ & $26.0^\circ$ & $23.4\,\mu\mathrm{s}$ & 325 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.66\textwidth]{figures/closed_loop_telemetry.pdf}
-  \caption{刀锋窄门赛道（\texttt{knife\_edge}）三方案实测对比：Proposed 精准对准全部 $\pm 38^\circ$ 窄门且全程零碰撞；SuperMimic 尝试侧倾至 $-18^\circ$ 并在开阔段追随紧致、推理快约 $10\times$，但缺少硬屏障仍在 $t=1.48\,\mathrm{s}$ 擦框；CLF-Only 平飞在 $t=1.54\,\mathrm{s}$ 直接撞门坠毁。}
+  \includegraphics[width=0.78\textwidth]{figures/closed_loop_telemetry.pdf}
+  \caption{刀锋窄门赛道（\texttt{knife\_edge}）四方案实测对比：Proposed 全程精准对准 $\pm 38^\circ$ 窄门且零碰撞；SuperMimic+CBF 虽将全赛道碰撞显著压低但仍因神经标称轨迹未考虑门前协同偏置而在 $t=1.46\,\mathrm{s}$ 擦框；SuperMimic 与 CLF-Only 分别在 $t=1.48\,\mathrm{s}$ 与 $1.54\,\mathrm{s}$ 撞框坠毁。}
   \label{fig:telemetry}
 \end{figure}
 \FloatBarrier
 
-\noindent\textbf{总结：} 本对比试验清晰揭示了两条技术路线的互补边界：\textbf{SuperMimic} 凭借离线可微想象训练实现了微秒级（$6.9\text{--}7.9\,\mu\mathrm{s}$）在线响应与极低开阔段误差，但软存活奖励无法保证极窄门洞的硬安全不变性；\textbf{Proposed (Koopman-CLF-CBF)} 虽需约 $80\,\mu\mathrm{s}$ 求解凸 QP，却在 4 条赛道全部实现了严格正物理安全裕度与零碰撞全通关。同时，Google Antigravity Orchestrator 下 \textbf{Gemini 4 Carbon} 与 \textbf{Gemini 4 Hydrogen} 的协作验证了复杂科研仿真系统高效落地的工程可行性。
+\noindent\textbf{总结：} 本 15 工况对照验证清晰揭示了“学习策略”与“联合安全控制”的互补边界：\textbf{SuperMimic} 凭借离线可微想象实现了微秒级（$7.3\text{--}7.5\,\mu\mathrm{s}$）极速响应，但缺少硬屏障导致窄门与立柱碰撞高发；加装在线硬屏障滤波的 \textbf{SuperMimic+CBF} 将各赛道碰撞次数压低 $31\%\text{--}82\%$（障碍赛从 494 次降至 89 次，刀锋赛过门率升至 $14/14$），但因其神经策略未参与定理 2 兼容性联合设计，仍会在极限咽喉处触发执行器饱和回退；唯有 \textbf{Proposed (Koopman-CLF-CBF)} 以约 $67\text{--}87\,\mu\mathrm{s}$ 求解凸 QP 并在全赛道实现严格正安全裕度与全程零碰撞。同时，Google Antigravity Orchestrator 下 \textbf{Gemini 4 Carbon} 与 \textbf{Gemini 4 Hydrogen} 的协作充分验证了高复杂科研仿真工程落地的可靠性。
 
 \end{document}

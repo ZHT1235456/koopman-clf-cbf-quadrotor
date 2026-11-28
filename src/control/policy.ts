@@ -11,7 +11,7 @@ import type { BlackBoxDataset } from "../sim/plant";
 import type { ControllerSettings, KoopmanDiagnostics, ReferenceSample, TrackSpec } from "../sim/types";
 import { evaluateLearnedWorldDynamics, type KoopmanGenerator } from "./generator";
 import { INPUT_DIM, STATE_DIM } from "./lift";
-import { solveBoundedClfCbfQP, solveMinimaxBox } from "./qpSolver";
+import { solveBoundedCbfFilterQP, solveBoundedClfCbfQP, solveMinimaxBox } from "./qpSolver";
 import {
   fitSuperMimicWorldModel,
   SuperMimicRacingActor,
@@ -926,6 +926,56 @@ export class KoopmanRacingPolicy {
         qpFallbackTier: 0,
         cbfOk: minPhysMargin >= 0,
         qpTimeMs: smOut.computeMs,
+        activeBarrierLabel: activeLabel,
+      };
+    }
+
+    if (settings.mode === "super_mimic_cbf" && this.superMimicActor) {
+      const smOut = this.superMimicActor.computeThrusts(x, ref, track, nextGateIdx, settings);
+      const { a, b, vClf, minBarrier, minPhysMargin, activeLabel } = this.assembleConstraints(
+        x,
+        ref,
+        track,
+        nextGateIdx,
+        settings.enableObstacles,
+        cand,
+        false
+      );
+      const trim = this.generator.trimThrust;
+      const loBase = (this.fMinBase - trim) * settings.thrustLimitScale;
+      const hiBase = (this.fMaxBase - trim) * settings.thrustLimitScale;
+      const lo = new Float64Array(INPUT_DIM).fill(loBase);
+      const hi = new Float64Array(INPUT_DIM).fill(hiBase);
+
+      const uSmDev = new Float64Array([
+        smOut.thrusts[0] - trim,
+        smOut.thrusts[1] - trim,
+        smOut.thrusts[2] - trim,
+        smOut.thrusts[3] - trim,
+      ]);
+      const cbfA = a.slice(1);
+      const cbfB = b.slice(1);
+      const qp = solveBoundedCbfFilterQP(uSmDev, cbfA, cbfB, lo, hi);
+      const compatMargin = solveMinimaxBox(cbfA, cbfB, lo, hi, 24).value;
+
+      const thrusts: [number, number, number, number] = [
+        trim + qp.u[0],
+        trim + qp.u[1],
+        trim + qp.u[2],
+        trim + qp.u[3],
+      ];
+
+      return {
+        thrusts,
+        uRefThrusts: smOut.thrusts,
+        vClf,
+        minBarrier,
+        minPhysicalMargin: minPhysMargin,
+        compatibilityMargin: compatMargin,
+        qpChanged: qp.changed,
+        qpFallbackTier: qp.fallbackTier,
+        cbfOk: qp.cbfOk,
+        qpTimeMs: performance.now() - t0,
         activeBarrierLabel: activeLabel,
       };
     }

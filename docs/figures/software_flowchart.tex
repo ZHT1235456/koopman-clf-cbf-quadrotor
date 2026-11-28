@@ -47,7 +47,7 @@
 
 % Online 50 Hz Closed Loop (y = 0.85)
 \node[proc]  (m1) at (0.0,  0.85) {读取状态与参考};
-\node[proc]  (m2) at (3.65, 0.85) {策略求推力 (QP/Mimic)};
+\node[proc]  (m2) at (3.65, 0.85) {策略推力\\[-1pt]\scriptsize (QP / SM / SM+CBF)};
 \node[proc]  (m3) at (7.30, 0.85) {RK4 子步积分};
 \node[dec]   (m4) at (10.75,0.85) {发生碰撞？};
 \node[proc]  (m5) at (14.20,0.85) {Three.js 渲染与 HUD};

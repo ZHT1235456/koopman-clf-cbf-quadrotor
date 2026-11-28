@@ -4,7 +4,12 @@
 
 export type TrackId = "grand_prix" | "figure_eight" | "obstacle_challenge" | "knife_edge";
 export type GateShape = "circle" | "rect";
-export type ControllerMode = "proposed_joint" | "super_mimic" | "independent_cbf" | "clf_only";
+export type ControllerMode =
+  | "proposed_joint"
+  | "super_mimic_cbf"
+  | "super_mimic"
+  | "independent_cbf"
+  | "clf_only";
 export type CameraMode = "chase" | "fpv" | "orbit" | "gate_cinematic";
 
 export interface GateSpec {

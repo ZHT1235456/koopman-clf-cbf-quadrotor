@@ -174,14 +174,18 @@ console.log(
 
 const cases: [TrackId, ControllerMode, boolean][] = [
   ["grand_prix", "proposed_joint", true],
+  ["grand_prix", "super_mimic_cbf", true],
   ["grand_prix", "super_mimic", true],
   ["knife_edge", "proposed_joint", true],
+  ["knife_edge", "super_mimic_cbf", true],
   ["knife_edge", "super_mimic", true],
   ["knife_edge", "independent_cbf", true],
   ["knife_edge", "clf_only", true],
   ["figure_eight", "proposed_joint", true],
+  ["figure_eight", "super_mimic_cbf", true],
   ["figure_eight", "super_mimic", true],
   ["obstacle_challenge", "proposed_joint", true],
+  ["obstacle_challenge", "super_mimic_cbf", true],
   ["obstacle_challenge", "super_mimic", true],
   ["obstacle_challenge", "clf_only", true],
 ];

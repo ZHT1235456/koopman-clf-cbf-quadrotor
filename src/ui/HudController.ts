@@ -165,6 +165,17 @@ export class HudController {
       if (tel.mode === "super_mimic") {
         this.elQpBadge.textContent = "SuperMimic 神经直推";
         this.elQpBadge.className = "status-pill ok";
+      } else if (tel.mode === "super_mimic_cbf") {
+        if (tel.qpFallbackTier === 2) {
+          this.elQpBadge.textContent = "SM+CBF Minimax";
+          this.elQpBadge.className = "status-pill warn";
+        } else if (tel.qpChanged) {
+          this.elQpBadge.textContent = "SM+CBF 屏障护航中";
+          this.elQpBadge.className = "status-pill amber";
+        } else {
+          this.elQpBadge.textContent = "SM+CBF 神经直通";
+          this.elQpBadge.className = "status-pill ok";
+        }
       } else if (tel.qpFallbackTier === 2) {
         this.elQpBadge.textContent = "T2 Minimax CBF";
         this.elQpBadge.className = "status-pill warn";
@@ -349,6 +360,7 @@ export class HudController {
             <div class="sec-title">控制架构 (Control Law)</div>
             <div class="chip-col">
               <button class="chip-btn selected" data-ctrl="proposed_joint">Proposed · 联合合成 CLF-CBF-QP</button>
+              <button class="chip-btn" data-ctrl="super_mimic_cbf">SuperMimic + CBF · 神经策略+硬屏障滤波</button>
               <button class="chip-btn" data-ctrl="super_mimic">SuperMimic · 可微世界模型策略</button>
               <button class="chip-btn" data-ctrl="independent_cbf">Independent · 独立合成基准</button>
               <button class="chip-btn" data-ctrl="clf_only">仅 Koopman-CLF (关闭安全屏障对比)</button>

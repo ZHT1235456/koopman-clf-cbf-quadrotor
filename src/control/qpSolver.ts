@@ -419,3 +419,49 @@ export function solveBoundedClfCbfQP(
     maxRowResidual: tier2.value,
   };
 }
+
+/**
+ * Pure hard-box CBF safety filter (no CLF constraint):
+ *   min_{u in [lo, hi]}  0.5 * ||u - center||^2   s.t.  aCbf_k + bCbf_k^T u <= 0
+ * Falls back directly to Tier 2 Minimax CBF if hard CBF rows are infeasible.
+ */
+export function solveBoundedCbfFilterQP(
+  center: ArrayLike<number>,
+  aCbf: Float64Array,
+  bCbf: Float64Array[],
+  lo: ArrayLike<number>,
+  hi: ArrayLike<number>
+): QpResult {
+  const refClipped = clipBox(center, lo, hi);
+  if (aCbf.length === 0) {
+    return {
+      u: refClipped,
+      changed: false,
+      fallbackTier: 0,
+      cbfOk: true,
+      maxRowResidual: -1,
+    };
+  }
+
+  const strict = solveBoxAffineQP(center, aCbf, bCbf, lo, hi, 180);
+  if (strict.feasible) {
+    let diff = 0;
+    for (let i = 0; i < 4; i++) diff = Math.max(diff, Math.abs(strict.u[i] - refClipped[i]));
+    return {
+      u: strict.u,
+      changed: diff > 1e-4,
+      fallbackTier: 0,
+      cbfOk: true,
+      maxRowResidual: strict.maxViol,
+    };
+  }
+
+  const tier2 = solveMinimaxBox(aCbf, bCbf, lo, hi);
+  return {
+    u: tier2.u,
+    changed: true,
+    fallbackTier: 2,
+    cbfOk: false,
+    maxRowResidual: tier2.value,
+  };
+}
