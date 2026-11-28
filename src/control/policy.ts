@@ -7,10 +7,16 @@
  */
 
 import { attitudeMatrix, clamp, eye, matMul, matTranspose, solveCARE, solveLinearMulti, wrapAngle, zeros } from "../math/linalg";
+import type { BlackBoxDataset } from "../sim/plant";
 import type { ControllerSettings, KoopmanDiagnostics, ReferenceSample, TrackSpec } from "../sim/types";
 import { evaluateLearnedWorldDynamics, type KoopmanGenerator } from "./generator";
 import { INPUT_DIM, STATE_DIM } from "./lift";
 import { solveBoundedClfCbfQP, solveMinimaxBox } from "./qpSolver";
+import {
+  fitSuperMimicWorldModel,
+  SuperMimicRacingActor,
+  type SuperMimicWorldModel,
+} from "./superMimic";
 
 export interface PolicyEvaluation {
   thrusts: [number, number, number, number];
@@ -42,11 +48,18 @@ export class KoopmanRacingPolicy {
   private readonly BhoverPinV: Float64Array[]; // 4 x 12 pseudoinverse for learned feedforward
   private readonly baseParams: CandidateParams;
   private readonly indParams: CandidateParams;
+  private readonly superMimicActor: SuperMimicRacingActor | null = null;
   private readonly fMinBase: number;
   private readonly fMaxBase: number;
   private readonly hScale = 1.0;
 
-  constructor(generator: KoopmanGenerator, fMin: number, fMax: number, track: TrackSpec) {
+  constructor(
+    generator: KoopmanGenerator,
+    fMin: number,
+    fMax: number,
+    track: TrackSpec,
+    superMimicSource?: BlackBoxDataset | SuperMimicWorldModel
+  ) {
     this.generator = generator;
     this.fMinBase = fMin;
     this.fMaxBase = fMax;
@@ -143,6 +156,18 @@ export class KoopmanRacingPolicy {
     this.baseParams = bestJoint;
     this.indParams = bestInd;
 
+    let smValRmse = 0;
+    let smTrainMs = 0;
+    if (superMimicSource) {
+      const wm =
+        "trajectories" in superMimicSource
+          ? fitSuperMimicWorldModel(superMimicSource, fMin, fMax)
+          : superMimicSource;
+      this.superMimicActor = new SuperMimicRacingActor(wm, fMin, fMax, track);
+      smValRmse = wm.valRmse;
+      smTrainMs = ("trajectories" in superMimicSource ? wm.fitMs : 0) + this.superMimicActor.trainMs;
+    }
+
     this.diagnostics = {
       liftDim: generator.liftDim,
       stateDim: generator.stateDim,
@@ -156,6 +181,8 @@ export class KoopmanRacingPolicy {
       ptCompatibilityCoverage: bestJointCov,
       clfDecayRate: bestJoint.clfRate,
       synthesisWinner: `λ=${bestJoint.clfRate.toFixed(2)}, γ=${bestJoint.gamma.toFixed(2)}, κv=${bestJoint.kVel.toFixed(2)}`,
+      superMimicValRmse: smValRmse,
+      superMimicTrainMs: smTrainMs,
     };
   }
 
@@ -872,6 +899,36 @@ export class KoopmanRacingPolicy {
       kVel: baseCand.kVel,
       kTilt: baseCand.kTilt,
     };
+
+    if (settings.mode === "super_mimic" && this.superMimicActor) {
+      const smOut = this.superMimicActor.computeThrusts(x, ref, track, nextGateIdx, settings);
+      const { a, b, vClf, minBarrier, minPhysMargin, activeLabel } = this.assembleConstraints(
+        x,
+        ref,
+        track,
+        nextGateIdx,
+        settings.enableObstacles,
+        cand,
+        true
+      );
+      const trimSm = this.superMimicActor.worldModel.trimThrust;
+      const loSm = (this.fMinBase - trimSm) * settings.thrustLimitScale;
+      const hiSm = (this.fMaxBase - trimSm) * settings.thrustLimitScale;
+      const compatMargin = solveMinimaxBox(a, b, new Float64Array(INPUT_DIM).fill(loSm), new Float64Array(INPUT_DIM).fill(hiSm), 20).value;
+      return {
+        thrusts: smOut.thrusts,
+        uRefThrusts: smOut.uNomThrusts,
+        vClf,
+        minBarrier,
+        minPhysicalMargin: minPhysMargin,
+        compatibilityMargin: compatMargin,
+        qpChanged: false,
+        qpFallbackTier: 0,
+        cbfOk: minPhysMargin >= 0,
+        qpTimeMs: smOut.computeMs,
+        activeBarrierLabel: activeLabel,
+      };
+    }
 
     const cbfOnlyMode = settings.mode === "clf_only";
     const { a, b, uRef, vClf, minBarrier, minPhysMargin, activeLabel } = this.assembleConstraints(

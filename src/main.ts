@@ -120,7 +120,7 @@ class SimulationApp {
     // Identify from nominal black-box trajectories without accessing plant derivatives
     const dataset = collectBlackBoxDataset(DEFAULT_PLANT_PARAMS, 220, 16, CONTROL_DT, 20261127);
     const generator = fitKoopmanGenerator(dataset);
-    this.policy = new KoopmanRacingPolicy(generator, this.plantParams.fMin, this.plantParams.fMax, this.track);
+    this.policy = new KoopmanRacingPolicy(generator, this.plantParams.fMin, this.plantParams.fMax, this.track, dataset);
     this.hud.updateDiagnostics(this.policy.diagnostics);
 
     this.scene.loadTrack(this.track);
@@ -318,6 +318,7 @@ class SimulationApp {
     const speed = Math.hypot(this.state[3], this.state[4], this.state[5]);
 
     return {
+      mode: this.settings.mode,
       time: this.simTime,
       lapTime: this.simTime % lapPeriod,
       lap: this.lap,

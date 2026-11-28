@@ -38,8 +38,8 @@
 % Offline Initialization Row (y = 3.2)
 \node[start]   (n1) at (0.0,  3.2) {启动与载入赛道};
 \node[offproc] (n2) at (4.55, 3.2) {黑盒轨迹采样};
-\node[offproc] (n3) at (9.10, 3.2) {Koopman 积分辨识};
-\node[offproc] (n4) at (13.65,3.2) {兼容证书联合合成};
+\node[offproc] (n3) at (9.10, 3.2) {模型辨识与拟合};
+\node[offproc] (n4) at (13.65,3.2) {证书合成 / BPTT 训练};
 
 \draw[arr] (n1) -- (n2);
 \draw[arr] (n2) -- (n3);
@@ -47,11 +47,11 @@
 
 % Online 50 Hz Closed Loop (y = 0.85)
 \node[proc]  (m1) at (0.0,  0.85) {读取状态与参考};
-\node[proc]  (m2) at (3.35, 0.85) {硬盒 QP 求推力};
-\node[proc]  (m3) at (6.70, 0.85) {RK4 子步积分};
-\node[dec]   (m4) at (10.25,0.85) {发生碰撞？};
-\node[proc]  (m5) at (13.85,0.85) {Three.js 渲染与 HUD};
-\node[crash] (c1) at (10.25,-0.95) {电调锁死与坠落物理};
+\node[proc]  (m2) at (3.65, 0.85) {策略求推力 (QP/Mimic)};
+\node[proc]  (m3) at (7.30, 0.85) {RK4 子步积分};
+\node[dec]   (m4) at (10.75,0.85) {发生碰撞？};
+\node[proc]  (m5) at (14.20,0.85) {Three.js 渲染与 HUD};
+\node[crash] (c1) at (10.75,-0.95) {电调锁死与坠落物理};
 
 % Transition Offline -> Online
 \draw[arr] (n4.south) -- ++(0,-0.65) -| (m1.north)

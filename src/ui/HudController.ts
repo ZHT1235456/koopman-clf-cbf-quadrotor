@@ -67,6 +67,7 @@ export class HudController {
   private readonly elDiagTrim: HTMLElement;
   private readonly elDiagCov: HTMLElement;
   private readonly elDiagQpTime: HTMLElement;
+  private readonly elDiagSm: HTMLElement;
   private readonly elDiagWinner: HTMLElement;
 
   constructor(root: HTMLElement, callbacks: HudCallbacks) {
@@ -98,6 +99,7 @@ export class HudController {
     this.elDiagTrim = root.querySelector("#diag-trim")!;
     this.elDiagCov = root.querySelector("#diag-cov")!;
     this.elDiagQpTime = root.querySelector("#diag-qptime")!;
+    this.elDiagSm = root.querySelector("#diag-sm")!;
     this.elDiagWinner = root.querySelector("#diag-winner")!;
 
     this.charts = new TelemetryCharts(
@@ -130,6 +132,10 @@ export class HudController {
     this.elDiagNrmse.textContent = `${(diag.valNrmse * 100).toFixed(2)}%`;
     this.elDiagTrim.textContent = `${diag.trimThrustPerMotor.toFixed(3)} N`;
     this.elDiagCov.textContent = `${(diag.ptCompatibilityCoverage * 100).toFixed(1)}%`;
+    this.elDiagSm.textContent =
+      diag.superMimicTrainMs > 0
+        ? `${(diag.superMimicValRmse * 100).toFixed(1)}% · ${diag.superMimicTrainMs.toFixed(0)}ms`
+        : "-";
     this.elDiagWinner.textContent = diag.synthesisWinner;
   }
 
@@ -156,7 +162,10 @@ export class HudController {
       this.elCrashDetail.textContent = `${tel.crashReason} · 冲击速度 ${tel.crashImpactSpeed.toFixed(2)} m/s`;
     } else {
       this.elCrashBanner.classList.remove("visible");
-      if (tel.qpFallbackTier === 2) {
+      if (tel.mode === "super_mimic") {
+        this.elQpBadge.textContent = "SuperMimic 神经直推";
+        this.elQpBadge.className = "status-pill ok";
+      } else if (tel.qpFallbackTier === 2) {
         this.elQpBadge.textContent = "T2 Minimax CBF";
         this.elQpBadge.className = "status-pill warn";
       } else if (tel.qpFallbackTier === 1) {
@@ -180,7 +189,12 @@ export class HudController {
     this.elInterventions.textContent = `${tel.cbfInterventions}`;
     this.elViolations.textContent = `${tel.safetyViolations}`;
     this.elViolations.className = tel.safetyViolations === 0 ? "metric-val ok-text" : "metric-val bad-text";
-    this.elDiagQpTime.textContent = `${tel.qpTimeMs.toFixed(3)} ms`;
+    this.elDiagQpTime.textContent =
+      tel.qpTimeMs < 0.04
+        ? "< 20 µs"
+        : tel.qpTimeMs < 0.09
+          ? `${(tel.qpTimeMs * 1000).toFixed(0)} µs`
+          : `${tel.qpTimeMs.toFixed(3)} ms`;
 
     this.charts.push(tel, fMin, fMax, this.trimThrust);
   }
@@ -335,6 +349,7 @@ export class HudController {
             <div class="sec-title">控制架构 (Control Law)</div>
             <div class="chip-col">
               <button class="chip-btn selected" data-ctrl="proposed_joint">Proposed · 联合合成 CLF-CBF-QP</button>
+              <button class="chip-btn" data-ctrl="super_mimic">SuperMimic · 可微世界模型策略</button>
               <button class="chip-btn" data-ctrl="independent_cbf">Independent · 独立合成基准</button>
               <button class="chip-btn" data-ctrl="clf_only">仅 Koopman-CLF (关闭安全屏障对比)</button>
             </div>
@@ -427,7 +442,8 @@ export class HudController {
               <div><span>验证 NRMSE</span><strong id="diag-nrmse">1.2%</strong></div>
               <div><span>辨识悬停推力</span><strong id="diag-trim">2.450 N</strong></div>
               <div><span>点态兼容率 Ω_pt</span><strong id="diag-cov">94.4%</strong></div>
-              <div><span>QP 单步耗时</span><strong id="diag-qptime">0.030 ms</strong></div>
+              <div><span>控制单步耗时</span><strong id="diag-qptime">0.030 ms</strong></div>
+              <div><span>SuperMimic 模型</span><strong id="diag-sm">-</strong></div>
             </div>
             <div class="winner-banner">联合最优：<span id="diag-winner">-</span></div>
           </section>
