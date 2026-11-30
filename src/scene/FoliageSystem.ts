@@ -180,17 +180,18 @@ function buildOakTree(
   barkBuf: RawMeshBuffers,
   leafBuf: RawMeshBuffers,
   tx: number,
+  baseY: number,
   tz: number,
   scale: number,
   rng: () => number
 ) {
-  const base = new THREE.Vector3(tx, -0.05, tz);
+  const base = new THREE.Vector3(tx, baseY - 0.08, tz);
   const leanX = (rng() - 0.5) * 0.45 * scale;
   const leanZ = (rng() - 0.5) * 0.45 * scale;
-  const forkH = (1.55 + rng() * 0.6) * scale;
-  const trunkH = (2.7 + rng() * 0.7) * scale;
+  const forkH = baseY + (1.55 + rng() * 0.6) * scale;
+  const trunkH = baseY + (2.7 + rng() * 0.7) * scale;
 
-  const p1 = new THREE.Vector3(tx + leanX * 0.35, forkH * 0.55, tz + leanZ * 0.35);
+  const p1 = new THREE.Vector3(tx + leanX * 0.35, baseY + (forkH - baseY) * 0.55, tz + leanZ * 0.35);
   const pFork = new THREE.Vector3(tx + leanX * 0.85, forkH, tz + leanZ * 0.85);
   const pTop = new THREE.Vector3(tx + leanX * 1.1, trunkH, tz + leanZ * 1.1);
 
@@ -256,6 +257,7 @@ function buildPineTree(
   barkBuf: RawMeshBuffers,
   pineBuf: RawMeshBuffers,
   tx: number,
+  baseY: number,
   tz: number,
   scale: number,
   rng: () => number
@@ -264,19 +266,19 @@ function buildPineTree(
   const bowX = (rng() - 0.5) * 0.25 * scale;
   const bowZ = (rng() - 0.5) * 0.25 * scale;
 
-  const p0 = new THREE.Vector3(tx, -0.05, tz);
-  const p1 = new THREE.Vector3(tx + bowX * 0.4, height * 0.35, tz + bowZ * 0.4);
-  const p2 = new THREE.Vector3(tx + bowX * 0.9, height * 0.72, tz + bowZ * 0.9);
-  const pTop = new THREE.Vector3(tx + bowX * 0.7, height, tz + bowZ * 0.7);
+  const p0 = new THREE.Vector3(tx, baseY - 0.08, tz);
+  const p1 = new THREE.Vector3(tx + bowX * 0.4, baseY + height * 0.35, tz + bowZ * 0.4);
+  const p2 = new THREE.Vector3(tx + bowX * 0.9, baseY + height * 0.72, tz + bowZ * 0.9);
+  const pTop = new THREE.Vector3(tx + bowX * 0.7, baseY + height, tz + bowZ * 0.7);
   appendTaperedBranch(barkBuf, [p0, p1, p2, pTop], 0.19 * scale, 0.028 * scale, 8, 7, 1.65, 4.5, 0.85);
 
-  const crownCenter = new THREE.Vector3(tx + bowX * 0.6, height * 0.56, tz + bowZ * 0.6);
+  const crownCenter = new THREE.Vector3(tx + bowX * 0.6, baseY + height * 0.56, tz + bowZ * 0.6);
   const pineTint: [number, number, number] = [0.85 + rng() * 0.16, 0.96 + rng() * 0.12, 0.88 + rng() * 0.14];
   const tiers = 8;
 
   for (let tier = 0; tier < tiers; tier++) {
     const hFrac = 0.24 + (tier / (tiers - 1)) * 0.7;
-    const yTier = height * hFrac;
+    const yTier = baseY + height * hFrac;
     const radiusScale = Math.max(0.24, 1.0 - Math.pow((hFrac - 0.2) / 0.82, 1.15)) * scale;
     const boughsInTier = tier < tiers - 2 ? 5 + (tier % 2) : 4;
     const tierPhase = tier * 0.62 + rng() * 0.5;
@@ -340,12 +342,13 @@ function buildBirchTree(
   birchBuf: RawMeshBuffers,
   leafBuf: RawMeshBuffers,
   tx: number,
+  baseY: number,
   tz: number,
   scale: number,
   rng: () => number
 ) {
   const stems = rng() > 0.42 ? 2 : 1;
-  const crownCenter = new THREE.Vector3(tx, 3.6 * scale, tz);
+  const crownCenter = new THREE.Vector3(tx, baseY + 3.6 * scale, tz);
   const birchTint: [number, number, number] = [1.0 + rng() * 0.14, 1.04 + rng() * 0.12, 0.78 + rng() * 0.12];
 
   for (let st = 0; st < stems; st++) {
@@ -353,10 +356,10 @@ function buildBirchTree(
     const leanR = (stems === 2 ? 0.55 + rng() * 0.35 : 0.28) * scale;
     const h = (3.8 + rng() * 1.4) * scale;
 
-    const p0 = new THREE.Vector3(tx, -0.05, tz);
-    const p1 = new THREE.Vector3(tx + Math.cos(spreadAng) * leanR * 0.35, h * 0.38, tz + Math.sin(spreadAng) * leanR * 0.35);
-    const p2 = new THREE.Vector3(tx + Math.cos(spreadAng) * leanR * 0.85, h * 0.75, tz + Math.sin(spreadAng) * leanR * 0.85);
-    const pTop = new THREE.Vector3(tx + Math.cos(spreadAng) * leanR, h, tz + Math.sin(spreadAng) * leanR);
+    const p0 = new THREE.Vector3(tx, baseY - 0.08, tz);
+    const p1 = new THREE.Vector3(tx + Math.cos(spreadAng) * leanR * 0.35, baseY + h * 0.38, tz + Math.sin(spreadAng) * leanR * 0.35);
+    const p2 = new THREE.Vector3(tx + Math.cos(spreadAng) * leanR * 0.85, baseY + h * 0.75, tz + Math.sin(spreadAng) * leanR * 0.85);
+    const pTop = new THREE.Vector3(tx + Math.cos(spreadAng) * leanR, baseY + h, tz + Math.sin(spreadAng) * leanR);
 
     appendTaperedBranch(birchBuf, [p0, p1, p2, pTop], 0.115 * scale, 0.025 * scale, 7, 6, 1.38, 3.8, 0.98);
 
@@ -392,14 +395,14 @@ function buildBirchTree(
   }
 }
 
-function appendShrub(leafBuf: RawMeshBuffers, sx: number, sz: number, scale: number, rng: () => number) {
-  const crownCenter = new THREE.Vector3(sx, 0.35 * scale, sz);
+function appendShrub(leafBuf: RawMeshBuffers, sx: number, baseY: number, sz: number, scale: number, rng: () => number) {
+  const crownCenter = new THREE.Vector3(sx, baseY + 0.35 * scale, sz);
   const tint: [number, number, number] = [0.78 + rng() * 0.18, 0.88 + rng() * 0.16, 0.72 + rng() * 0.15];
   const clusters = 4;
   for (let i = 0; i < clusters; i++) {
     const a = (i / clusters) * Math.PI * 2 + rng() * 0.6;
     const r = (0.18 + rng() * 0.28) * scale;
-    const tc = new THREE.Vector3(sx + Math.cos(a) * r, (0.34 + rng() * 0.25) * scale, sz + Math.sin(a) * r);
+    const tc = new THREE.Vector3(sx + Math.cos(a) * r, baseY + (0.34 + rng() * 0.25) * scale, sz + Math.sin(a) * r);
     appendFoliageTuft(leafBuf, tc, crownCenter, (0.78 + rng() * 0.32) * scale, 0.85, tint, rng);
   }
 }
@@ -407,7 +410,10 @@ function appendShrub(leafBuf: RawMeshBuffers, sx: number, sz: number, scale: num
 /**
  * Build the complete multi-species parkland forest perimeter outside the racing arena & helipad zone.
  */
-export function buildParklandForest(textures: TextureBundle): THREE.Group {
+export function buildParklandForest(
+  textures: TextureBundle,
+  sampleHeight?: (x: number, z: number) => number
+): THREE.Group {
   const root = new THREE.Group();
   const rng = mulberry32(20261130);
 
@@ -415,7 +421,7 @@ export function buildParklandForest(textures: TextureBundle): THREE.Group {
   const birchBuf = createBuffers();
   const leafBuf = createBuffers();
   const pineBuf = createBuffers();
-  const groundShadows: [number, number, number][] = [];
+  const groundShadows: [number, number, number, number][] = [];
 
   const candidateCount = 78;
   for (let i = 0; i < candidateCount; i++) {
@@ -431,21 +437,25 @@ export function buildParklandForest(textures: TextureBundle): THREE.Group {
     if (tx > -6.0 && tx < 10.2 && tz > 8.0 && tz < 17.5) continue;
 
     const scale = (isInner ? 0.88 : 1.02) + rng() * 0.36;
-    groundShadows.push([tx, tz, 2.2 * scale]);
+    const groundY = sampleHeight ? sampleHeight(tx, tz) : 0;
+    groundShadows.push([tx, groundY, tz, 2.2 * scale]);
 
     const speciesPick = rng();
     if (speciesPick < 0.44) {
-      buildOakTree(barkBuf, leafBuf, tx, tz, scale, rng);
+      buildOakTree(barkBuf, leafBuf, tx, groundY, tz, scale, rng);
     } else if (speciesPick < 0.78) {
-      buildPineTree(barkBuf, pineBuf, tx, tz, scale, rng);
+      buildPineTree(barkBuf, pineBuf, tx, groundY, tz, scale, rng);
     } else {
-      buildBirchTree(birchBuf, leafBuf, tx, tz, scale, rng);
+      buildBirchTree(birchBuf, leafBuf, tx, groundY, tz, scale, rng);
     }
 
     if (rng() < 0.38) {
       const shAng = rng() * Math.PI * 2;
       const shDist = (0.7 + rng() * 0.8) * scale;
-      appendShrub(leafBuf, tx + Math.cos(shAng) * shDist, tz + Math.sin(shAng) * shDist, scale * 0.85, rng);
+      const sx = tx + Math.cos(shAng) * shDist;
+      const sz = tz + Math.sin(shAng) * shDist;
+      const sy = sampleHeight ? sampleHeight(sx, sz) : groundY;
+      appendShrub(leafBuf, sx, sy, sz, scale * 0.85, rng);
     }
   }
 
@@ -512,8 +522,8 @@ export function buildParklandForest(textures: TextureBundle): THREE.Group {
   });
   const shadowInst = new THREE.InstancedMesh(shadowGeom, shadowMat, groundShadows.length);
   const dummy = new THREE.Object3D();
-  groundShadows.forEach(([gx, gz, rad], idx) => {
-    dummy.position.set(gx, 0.006, gz);
+  groundShadows.forEach(([gx, gy, gz, rad], idx) => {
+    dummy.position.set(gx, gy + 0.014, gz);
     dummy.scale.set(rad, 1, rad);
     dummy.updateMatrix();
     shadowInst.setMatrixAt(idx, dummy.matrix);

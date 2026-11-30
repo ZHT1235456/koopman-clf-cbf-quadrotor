@@ -27,6 +27,9 @@ export interface TextureBundle {
   birchBarkMap: THREE.CanvasTexture;
   broadleafClusterMap: THREE.CanvasTexture;
   pineBoughMap: THREE.CanvasTexture;
+  meadowMap: THREE.CanvasTexture;
+  meadowBump: THREE.CanvasTexture;
+  grassTuftMap: THREE.CanvasTexture;
 }
 
 function mulberry32(seed: number): () => number {
@@ -137,7 +140,7 @@ export function createProceduralTextures(): TextureBundle {
   const propBlurMap = new THREE.CanvasTexture(propCanvas);
   propBlurMap.colorSpace = THREE.SRGBColorSpace;
 
-  // 3. Mowed Sports / Airfield Grass Turf (1024x1024) + Micro-Blade Bump (512x512)
+  // 3. Natural Mowed Sports / Airfield Grass Turf (1024x1024) + Micro-Blade Bump (512x512)
   const grassCanvas = document.createElement("canvas");
   grassCanvas.width = 1024;
   grassCanvas.height = 1024;
@@ -146,36 +149,45 @@ export function createProceduralTextures(): TextureBundle {
   const stripeW = 128;
   for (let x = 0; x < 1024; x += stripeW) {
     const even = (x / stripeW) % 2 === 0;
-    gCtx.fillStyle = even ? "#4d7c32" : "#58893b";
+    // Subtle, realistic mower-direction sheen instead of harsh stripes
+    gCtx.fillStyle = even ? "#4c7a33" : "#538239";
     gCtx.fillRect(x, 0, stripeW, 1024);
   }
-  // Organic grass patches & individual blade strokes
-  for (let i = 0; i < 6500; i++) {
+  // Organic earth/clover undertones breaking up artificial flatness
+  for (let i = 0; i < 650; i++) {
     const x = rng() * 1024;
     const y = rng() * 1024;
-    const len = 3 + rng() * 6;
-    const shade = rng();
-    gCtx.strokeStyle =
-      shade < 0.33
-        ? "rgba(56, 98, 34, 0.45)"
-        : shade < 0.72
-          ? "rgba(107, 156, 70, 0.42)"
-          : "rgba(136, 178, 86, 0.32)";
-    gCtx.lineWidth = 1 + rng() * 1.4;
-    gCtx.beginPath();
-    gCtx.moveTo(x, y);
-    gCtx.lineTo(x + (rng() - 0.5) * 3, y - len);
-    gCtx.stroke();
-  }
-  // Subtle soil/clover variation
-  for (let i = 0; i < 420; i++) {
-    const x = rng() * 1024;
-    const y = rng() * 1024;
-    const r = 4 + rng() * 14;
-    gCtx.fillStyle = rng() < 0.5 ? "rgba(63, 104, 40, 0.14)" : "rgba(122, 166, 72, 0.11)";
+    const r = 6 + rng() * 20;
+    gCtx.fillStyle =
+      rng() < 0.35
+        ? "rgba(56, 84, 34, 0.16)"
+        : rng() < 0.75
+          ? "rgba(88, 128, 52, 0.14)"
+          : "rgba(118, 154, 68, 0.12)";
     gCtx.beginPath();
     gCtx.arc(x, y, r, 0, Math.PI * 2);
     gCtx.fill();
+  }
+  // Dense multi-directional micro-blade turf carpet (24,000 strokes wrapping cleanly)
+  for (let i = 0; i < 24000; i++) {
+    const x = rng() * 1024;
+    const y = rng() * 1024;
+    const len = 3 + rng() * 7;
+    const dx = (rng() - 0.5) * 4.5;
+    const shade = rng();
+    gCtx.strokeStyle =
+      shade < 0.28
+        ? "rgba(46, 82, 28, 0.45)"
+        : shade < 0.68
+          ? "rgba(92, 138, 54, 0.44)"
+          : shade < 0.92
+            ? "rgba(128, 170, 74, 0.38)"
+            : "rgba(164, 174, 86, 0.32)";
+    gCtx.lineWidth = 0.9 + rng() * 1.3;
+    gCtx.beginPath();
+    gCtx.moveTo(x, y);
+    gCtx.lineTo(x + dx, y - len);
+    gCtx.stroke();
   }
 
   const grassMap = new THREE.CanvasTexture(grassCanvas);
@@ -191,12 +203,16 @@ export function createProceduralTextures(): TextureBundle {
   const gbCtx = grassBumpCanvas.getContext("2d")!;
   gbCtx.fillStyle = "#7a7a7a";
   gbCtx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 16000; i++) {
     const x = rng() * 512;
     const y = rng() * 512;
-    const v = Math.round(90 + rng() * 140);
-    gbCtx.fillStyle = `rgb(${v},${v},${v})`;
-    gbCtx.fillRect(x, y, 2, 3);
+    const v = Math.round(70 + rng() * 165);
+    gbCtx.strokeStyle = `rgb(${v},${v},${v})`;
+    gbCtx.lineWidth = 1 + rng() * 1.4;
+    gbCtx.beginPath();
+    gbCtx.moveTo(x, y);
+    gbCtx.lineTo(x + (rng() - 0.5) * 3, y - 3 - rng() * 4);
+    gbCtx.stroke();
   }
   const grassBump = new THREE.CanvasTexture(grassBumpCanvas);
   grassBump.wrapS = THREE.RepeatWrapping;
@@ -734,6 +750,131 @@ export function createProceduralTextures(): TextureBundle {
   const pineBoughMap = new THREE.CanvasTexture(pnCanvas);
   pineBoughMap.colorSpace = THREE.SRGBColorSpace;
 
+  // 15. Stripe-Free Wild Meadow / Hillside Pasture Texture & Bump (1024x1024)
+  const mwCanvas = document.createElement("canvas");
+  mwCanvas.width = 1024;
+  mwCanvas.height = 1024;
+  const mwCtx = mwCanvas.getContext("2d")!;
+  mwCtx.fillStyle = "#4d7134";
+  mwCtx.fillRect(0, 0, 1024, 1024);
+
+  // Seamless wrapping organic moss, clover, and fertile soil mottling
+  for (let i = 0; i < 720; i++) {
+    const px = rng() * 1024;
+    const py = rng() * 1024;
+    const rad = 14 + rng() * 34;
+    const pick = rng();
+    const col =
+      pick < 0.3
+        ? "rgba(54, 72, 36, 0.24)"
+        : pick < 0.65
+          ? "rgba(78, 114, 48, 0.22)"
+          : pick < 0.88
+            ? "rgba(108, 134, 60, 0.18)"
+            : "rgba(92, 82, 52, 0.18)";
+    mwCtx.fillStyle = col;
+    for (const ox of [-1024, 0, 1024]) {
+      for (const oy of [-1024, 0, 1024]) {
+        if (px + ox < -rad || px + ox > 1024 + rad || py + oy < -rad || py + oy > 1024 + rad) continue;
+        mwCtx.beginPath();
+        mwCtx.arc(px + ox, py + oy, rad, 0, Math.PI * 2);
+        mwCtx.fill();
+      }
+    }
+  }
+  // 28,000 wild pasture grass blades + dry golden meadow wisps
+  for (let i = 0; i < 28000; i++) {
+    const gx = rng() * 1024;
+    const gy = rng() * 1024;
+    const len = 4 + rng() * 11;
+    const dx = (rng() - 0.5) * 6;
+    const pick = rng();
+    mwCtx.strokeStyle =
+      pick < 0.28
+        ? "rgba(42, 70, 26, 0.48)"
+        : pick < 0.68
+          ? "rgba(86, 124, 48, 0.45)"
+          : pick < 0.9
+            ? "rgba(122, 152, 66, 0.38)"
+            : "rgba(176, 162, 82, 0.36)";
+    mwCtx.lineWidth = 1.0 + rng() * 1.5;
+    mwCtx.beginPath();
+    mwCtx.moveTo(gx, gy);
+    mwCtx.lineTo(gx + dx, gy - len);
+    mwCtx.stroke();
+  }
+  // Tiny scattered meadow wildflower flecks
+  for (let i = 0; i < 160; i++) {
+    mwCtx.fillStyle = rng() < 0.65 ? "rgba(245, 240, 210, 0.55)" : "rgba(235, 198, 66, 0.55)";
+    mwCtx.beginPath();
+    mwCtx.arc(rng() * 1024, rng() * 1024, 1.4 + rng() * 1.6, 0, Math.PI * 2);
+    mwCtx.fill();
+  }
+  const meadowMap = new THREE.CanvasTexture(mwCanvas);
+  meadowMap.wrapS = THREE.RepeatWrapping;
+  meadowMap.wrapT = THREE.RepeatWrapping;
+  meadowMap.anisotropy = 8;
+  meadowMap.colorSpace = THREE.SRGBColorSpace;
+
+  const mwBumpCanvas = document.createElement("canvas");
+  mwBumpCanvas.width = 512;
+  mwBumpCanvas.height = 512;
+  const mbCtx = mwBumpCanvas.getContext("2d")!;
+  mbCtx.fillStyle = "#787878";
+  mbCtx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 14000; i++) {
+    const v = Math.round(55 + rng() * 185);
+    const x = rng() * 512;
+    const y = rng() * 512;
+    mbCtx.strokeStyle = `rgb(${v},${v},${v})`;
+    mbCtx.lineWidth = 1.2 + rng() * 1.6;
+    mbCtx.beginPath();
+    mbCtx.moveTo(x, y);
+    mbCtx.lineTo(x + (rng() - 0.5) * 4, y - 4 - rng() * 7);
+    mbCtx.stroke();
+  }
+  const meadowBump = new THREE.CanvasTexture(mwBumpCanvas);
+  meadowBump.wrapS = THREE.RepeatWrapping;
+  meadowBump.wrapT = THREE.RepeatWrapping;
+
+  // 16. 3D Botanical Grass Clump Alpha-Cutout Texture (256x256 RGBA)
+  const gtCanvas = document.createElement("canvas");
+  gtCanvas.width = 256;
+  gtCanvas.height = 256;
+  const gtCtx = gtCanvas.getContext("2d")!;
+  gtCtx.clearRect(0, 0, 256, 256);
+
+  for (let b = 0; b < 28; b++) {
+    const baseX = 44 + (b / 27) * 168 + (rng() - 0.5) * 8;
+    const baseY = 254;
+    const tipX = baseX + (baseX - 128) * 0.42 + (rng() - 0.5) * 34;
+    const tipY = 28 + rng() * 92;
+    const ctrlX = (baseX + tipX) * 0.5 + (rng() - 0.5) * 20;
+    const ctrlY = (baseY + tipY) * 0.52;
+    const wBase = 5.5 + rng() * 4.5;
+
+    const bGrad = gtCtx.createLinearGradient(baseX, baseY, tipX, tipY);
+    const isStraw = b % 11 === 0;
+    if (isStraw) {
+      bGrad.addColorStop(0.0, "#5e6a32");
+      bGrad.addColorStop(0.5, "#9ea24d");
+      bGrad.addColorStop(1.0, "#d8c972");
+    } else {
+      bGrad.addColorStop(0.0, "#47752f");
+      bGrad.addColorStop(0.45, "#60963e");
+      bGrad.addColorStop(1.0, "#8ec456");
+    }
+    gtCtx.fillStyle = bGrad;
+    gtCtx.beginPath();
+    gtCtx.moveTo(baseX - wBase * 0.5, baseY);
+    gtCtx.quadraticCurveTo(ctrlX - wBase * 0.25, ctrlY, tipX, tipY);
+    gtCtx.quadraticCurveTo(ctrlX + wBase * 0.25, ctrlY, baseX + wBase * 0.5, baseY);
+    gtCtx.closePath();
+    gtCtx.fill();
+  }
+  const grassTuftMap = new THREE.CanvasTexture(gtCanvas);
+  grassTuftMap.colorSpace = THREE.SRGBColorSpace;
+
   return {
     carbonMap,
     carbonBump,
@@ -755,5 +896,8 @@ export function createProceduralTextures(): TextureBundle {
     birchBarkMap,
     broadleafClusterMap,
     pineBoughMap,
+    meadowMap,
+    meadowBump,
+    grassTuftMap,
   };
 }

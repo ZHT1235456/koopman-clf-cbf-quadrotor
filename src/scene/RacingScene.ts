@@ -13,6 +13,7 @@ import { QuadrotorMesh } from "./DroneMesh";
 import { buildParklandForest } from "./FoliageSystem";
 import { GateSystem } from "./GateSystem";
 import { createProceduralTextures, type TextureBundle } from "./ProceduralTextures";
+import { buildPhotorealisticTerrain, sampleTerrainHeight } from "./TerrainSystem";
 
 export type LightingMode = "sunny_day" | "golden_hour" | "overcast_bright";
 
@@ -67,7 +68,7 @@ export class RacingScene {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0xd6e8f8, 0.0032);
 
-    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 450);
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 650);
     this.camera.position.set(8, 5, 8);
 
     this.orbitControls = new OrbitControls(this.camera, canvas);
@@ -84,7 +85,7 @@ export class RacingScene {
 
     // --- Atmospheric Preetham Sky Dome ---
     this.sky = new Sky();
-    this.sky.scale.setScalar(400);
+    this.sky.scale.setScalar(550);
     this.scene.add(this.sky);
 
     // --- Natural Daylight Rig ---
@@ -246,38 +247,8 @@ export class RacingScene {
   }
 
   private buildAirfieldEnvironment() {
-    // 1. Wide outer meadow extending smoothly to horizon
-    const outerGrassTex = this.textures.grassMap.clone();
-    outerGrassTex.repeat.set(42, 42);
-    outerGrassTex.needsUpdate = true;
-    const outerMeadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(360, 360),
-      new THREE.MeshStandardMaterial({
-        map: outerGrassTex,
-        color: 0x9ec480,
-        roughness: 0.92,
-        metalness: 0.0,
-      })
-    );
-    outerMeadow.rotation.x = -Math.PI / 2;
-    outerMeadow.position.y = -0.012;
-    outerMeadow.receiveShadow = true;
-    this.scene.add(outerMeadow);
-
-    // 2. Crisp mowed racing infield turf (28m x 22m)
-    const infield = new THREE.Mesh(
-      new THREE.PlaneGeometry(28, 22),
-      new THREE.MeshStandardMaterial({
-        map: this.textures.grassMap,
-        bumpMap: this.textures.grassBump,
-        bumpScale: 0.015,
-        roughness: 0.88,
-        metalness: 0.0,
-      })
-    );
-    infield.rotation.x = -Math.PI / 2;
-    infield.receiveShadow = true;
-    this.scene.add(infield);
+    // 1. Sculpted Rolling Hills, Rocky Mountain Backdrop, Meadow Turf & 3,800+ 3D Grass Tufts
+    this.scene.add(buildPhotorealisticTerrain(this.textures));
 
     // White painted sports-field sideline stripes
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.65 });
@@ -365,24 +336,8 @@ export class RacingScene {
     tent.add(roof, valance, table);
     this.scene.add(tent);
 
-    // 5. Distant Rolling Green-Blue Hills Ring (r = 95..140m)
-    const hillMat = new THREE.MeshStandardMaterial({ color: 0x5c8248, roughness: 0.95 });
-    for (let i = 0; i < 24; i++) {
-      const ang = (i / 24) * Math.PI * 2;
-      const dist = 105 + (i % 3) * 14;
-      const rad = 24 + (i % 4) * 7;
-      const hill = new THREE.Mesh(
-        new THREE.SphereGeometry(rad, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-        hillMat
-      );
-      hill.scale.set(1.6, 0.32 + (i % 3) * 0.1, 1.2);
-      hill.position.set(Math.cos(ang) * dist, -0.5, Math.sin(ang) * dist);
-      hill.rotation.y = ang;
-      this.scene.add(hill);
-    }
-
-    // 6. Photorealistic Multi-Species Parkland Forest strictly outside flying arena
-    this.scene.add(buildParklandForest(this.textures));
+    // 6. Photorealistic Multi-Species Parkland Forest grounded on sculpted foothill terrain
+    this.scene.add(buildParklandForest(this.textures, sampleTerrainHeight));
 
     // 7. Soft Sunlit Cumulus Clouds High in the Sky
     const cloudMat = new THREE.MeshBasicMaterial({

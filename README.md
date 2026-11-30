@@ -31,7 +31,7 @@
 
 软件为 X 型无人机建模了 4 个旋转桨盘（横向翼展 $49.8\,\mathrm{cm}$）与中心机身共 5 个物理包络，按 $5\,\mathrm{ms}$ 子步检测地面、圆环门、侧倾矩形窄门（高度仅 $44\,\mathrm{cm}$）及障碍立柱碰撞。
 
-| `Proposed`：刀锋赛道尾随过矩形窄门 | `Proposed`：穿环特写视角 $\varphi=-29^\circ$ 对齐过门 |
+| `Proposed`：刀锋赛道尾随过矩形窄门 | `Proposed`：穿环特写视角 $\varphi=-28^\circ$ 对齐过门 |
 | :---: | :---: |
 | ![刀锋窄门大倾角穿环](docs/figures/ui_knife_edge.png) | ![穿环特写视角过矩形窄门](docs/figures/ui_rect_closeup.png) |
 | **`Proposed`：FPV 第一视角大倾角穿越矩形窄门** | **`Proposed`：自由环绕全景视角与安全着色轨迹** |
@@ -57,12 +57,15 @@
   <img src="docs/figures/drone_model_render.png" alt="升级后 Three.js 四旋翼三维模型多角度近景渲染" width="90%" />
 </p>
 
-### 3.2 程序化多树种林地与斑驳树影环境
+### 3.2 程序化多树种林地、起伏山丘地貌与三维立体草丛
 
-周边园区林地由 [FoliageSystem.ts](src/scene/FoliageSystem.ts) 与 [ProceduralTextures.ts](src/scene/ProceduralTextures.ts) 合并渲染构建，涵盖**橡/枫阔叶林、云杉针叶林、银白桦林与林下灌木**：每棵树均带有根部板根渐扩、自然弯曲分枝、`alphaTest` 叶片/松针投影、树冠球面外法线过渡及节点级环境光遮蔽着色（全林地仅 5 次 Draw Call）：
+周边自然环境由 [TerrainSystem.ts](src/scene/TerrainSystem.ts)、[FoliageSystem.ts](src/scene/FoliageSystem.ts) 与 [ProceduralTextures.ts](src/scene/ProceduralTextures.ts) 协同构建：
+- **起伏山坡与复合地貌**：基于多八度 FBM 与屋脊型多分支分形（Ridged Multifractal）生成从平坦内场向远山平滑抬升的三维山峦，结合海拔与坡度法线自动混合牧草坡面、裸露岩石边坡及远景深绿/岩灰山脊。
+- **精细化草坪与 3,800+ 三维立式草丛**：弱化球场修剪方向感并叠加无条纹野草牧场贴图，同时在赛道路肩与林缘草甸实例化散布 3,800 余簇交叉立式草丛（随日光接收柔和阴影）。
+- **三树种自然分枝林地**：涵盖橡/枫阔叶林、云杉针叶林、银白桦林与林下灌木，全林地以 5 次 Draw Call 合并渲染。
 
 <p align="center">
-  <img src="docs/figures/foliage_closeup.png" alt="园区周边橡树、松树与银白桦林地近景与黄昏光影" width="88%" />
+  <img src="docs/figures/foliage_closeup.png" alt="园区周边起伏山丘、三维立体草丛与多树种林地" width="88%" />
 </p>
 
 ---
@@ -73,7 +76,7 @@
 | :--- | :--- | :--- |
 | **黑盒物理与碰撞层** | TypeScript · 四阶 RK4 · 四元数 | 12 维 6-DoF 动力学；5 部件 $5\,\mathrm{ms}$ 碰撞检测与地面翻滚弹跳 |
 | **多算法控制内核** | 零依赖 `Float64Array` 引擎 | 41D Koopman QP、SuperMimic 世界模型 BPTT 与 SuperMimic+CBF 滤波 |
-| **三维仿真渲染层** | Three.js 0.170 · PBR · PMREM | 大气散射 Sky、高精度四旋翼、多树种林地与斑驳树影、4 视角相机 |
+| **三维仿真渲染层** | Three.js 0.170 · PBR · PMREM | 大气散射 Sky、高精度四旋翼、起伏山丘/立体草丛与多树种林地、4 视角 |
 | **交互仪表与桌面端** | Canvas 2D · Vite 6 · Tauri 2 | 高分屏四路推力与三轴力矩矢量图；默认全屏（`F11` 切换窗口）；`4.23 MB` 单文件 EXE |
 
 ---
