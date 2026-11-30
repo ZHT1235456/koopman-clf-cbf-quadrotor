@@ -10,6 +10,7 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { physAttitudeToThreeBasis, physPosToThree } from "../math/linalg";
 import type { CameraMode, StepTelemetry, TrackSpec } from "../sim/types";
 import { QuadrotorMesh } from "./DroneMesh";
+import { buildParklandForest } from "./FoliageSystem";
 import { GateSystem } from "./GateSystem";
 import { createProceduralTextures, type TextureBundle } from "./ProceduralTextures";
 
@@ -94,11 +95,11 @@ export class RacingScene {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 1;
-    this.sunLight.shadow.camera.far = 65;
-    this.sunLight.shadow.camera.left = -16;
-    this.sunLight.shadow.camera.right = 16;
-    this.sunLight.shadow.camera.top = 16;
-    this.sunLight.shadow.camera.bottom = -16;
+    this.sunLight.shadow.camera.far = 85;
+    this.sunLight.shadow.camera.left = -26;
+    this.sunLight.shadow.camera.right = 26;
+    this.sunLight.shadow.camera.top = 26;
+    this.sunLight.shadow.camera.bottom = -26;
     this.sunLight.shadow.bias = -0.0004;
     this.scene.add(this.sunLight);
 
@@ -380,50 +381,8 @@ export class RacingScene {
       this.scene.add(hill);
     }
 
-    // 6. Parkland Trees strictly outside flying arena (r = 17..46m)
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-    const leafMats = [
-      new THREE.MeshStandardMaterial({ color: 0x2e6b34, roughness: 0.85 }),
-      new THREE.MeshStandardMaterial({ color: 0x3b7d3b, roughness: 0.85 }),
-      new THREE.MeshStandardMaterial({ color: 0x4b8f44, roughness: 0.85 }),
-    ];
-    for (let i = 0; i < 48; i++) {
-      const ang = (i / 48) * Math.PI * 2 + (i % 3) * 0.06;
-      const r = 18.5 + ((i * 7) % 24);
-      const tx = Math.cos(ang) * r;
-      const tz = Math.sin(ang) * r;
-      // Keep sideline camera/helipad corridor clear
-      if (Math.abs(tx) < 14.5 && Math.abs(tz) < 14.5) continue;
-
-      const tree = new THREE.Group();
-      tree.position.set(tx, 0, tz);
-      const scale = 0.8 + (i % 5) * 0.18;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.22 * scale, 1.8 * scale, 8), trunkMat);
-      trunk.position.y = 0.9 * scale;
-      trunk.castShadow = true;
-      tree.add(trunk);
-
-      const leafMat = leafMats[i % leafMats.length];
-      if (i % 2 === 0) {
-        // Layered pine tree
-        for (let tier = 0; tier < 3; tier++) {
-          const cone = new THREE.Mesh(
-            new THREE.ConeGeometry((1.4 - tier * 0.32) * scale, 1.9 * scale, 10),
-            leafMat
-          );
-          cone.position.y = (2.1 + tier * 1.1) * scale;
-          cone.castShadow = true;
-          tree.add(cone);
-        }
-      } else {
-        // Broadleaf canopy
-        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45 * scale, 1), leafMat);
-        crown.position.y = 2.7 * scale;
-        crown.castShadow = true;
-        tree.add(crown);
-      }
-      this.scene.add(tree);
-    }
+    // 6. Photorealistic Multi-Species Parkland Forest strictly outside flying arena
+    this.scene.add(buildParklandForest(this.textures));
 
     // 7. Soft Sunlit Cumulus Clouds High in the Sky
     const cloudMat = new THREE.MeshBasicMaterial({
@@ -515,6 +474,17 @@ export class RacingScene {
     this.camera.up.set(0, 1, 0);
     this.orbitControls.target.copy(target);
     this.camera.position.copy(target).add(offset);
+    this.orbitControls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  public setStudioCamera(px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 50) {
+    this.cameraMode = "orbit";
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+    this.camera.up.set(0, 1, 0);
+    this.orbitControls.target.set(tx, ty, tz);
+    this.camera.position.set(px, py, pz);
     this.orbitControls.update();
     this.renderer.render(this.scene, this.camera);
   }

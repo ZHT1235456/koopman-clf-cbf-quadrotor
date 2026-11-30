@@ -22,6 +22,11 @@ export interface TextureBundle {
   contactShadowMap: THREE.CanvasTexture;
   lipoMap: THREE.CanvasTexture;
   kevlarStrapMap: THREE.CanvasTexture;
+  barkMap: THREE.CanvasTexture;
+  barkBump: THREE.CanvasTexture;
+  birchBarkMap: THREE.CanvasTexture;
+  broadleafClusterMap: THREE.CanvasTexture;
+  pineBoughMap: THREE.CanvasTexture;
 }
 
 function mulberry32(seed: number): () => number {
@@ -485,6 +490,250 @@ export function createProceduralTextures(): TextureBundle {
   kevlarStrapMap.repeat.set(3, 1);
   kevlarStrapMap.colorSpace = THREE.SRGBColorSpace;
 
+  // 11. Natural Oak/Pine Fissured Bark & Height Bump (512x512, Seamless Repeat)
+  const barkCanvas = document.createElement("canvas");
+  barkCanvas.width = 512;
+  barkCanvas.height = 512;
+  const bkCtx = barkCanvas.getContext("2d")!;
+  const barkBumpCanvas = document.createElement("canvas");
+  barkBumpCanvas.width = 512;
+  barkBumpCanvas.height = 512;
+  const bbCtx = barkBumpCanvas.getContext("2d")!;
+
+  bkCtx.fillStyle = "#4b3b2f";
+  bkCtx.fillRect(0, 0, 512, 512);
+  bbCtx.fillStyle = "#7a7a7a";
+  bbCtx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 420; i++) {
+    const bx = rng() * 512;
+    const by = rng() * 512;
+    const len = 36 + rng() * 90;
+    const width = 2.5 + rng() * 6.5;
+    const ridge = rng() > 0.42;
+    const col = ridge
+      ? rng() > 0.5
+        ? "rgba(98, 80, 64, 0.58)"
+        : "rgba(116, 98, 79, 0.45)"
+      : "rgba(32, 23, 18, 0.72)";
+    const bCol = ridge ? "rgba(215, 215, 215, 0.52)" : "rgba(28, 28, 28, 0.65)";
+
+    for (const dy of [-512, 0, 512]) {
+      bkCtx.strokeStyle = col;
+      bkCtx.lineWidth = width;
+      bkCtx.lineCap = "round";
+      bkCtx.beginPath();
+      bkCtx.moveTo(bx, by + dy);
+      bkCtx.bezierCurveTo(
+        bx + (rng() - 0.5) * 14,
+        by + dy + len * 0.35,
+        bx + (rng() - 0.5) * 14,
+        by + dy + len * 0.7,
+        bx + (rng() - 0.5) * 8,
+        by + dy + len
+      );
+      bkCtx.stroke();
+
+      bbCtx.strokeStyle = bCol;
+      bbCtx.lineWidth = width;
+      bbCtx.lineCap = "round";
+      bbCtx.beginPath();
+      bbCtx.moveTo(bx, by + dy);
+      bbCtx.lineTo(bx + (rng() - 0.5) * 8, by + dy + len);
+      bbCtx.stroke();
+    }
+  }
+  // Subtle mossy/lichen flecks for natural woodland realism
+  for (let i = 0; i < 160; i++) {
+    bkCtx.fillStyle = rng() > 0.5 ? "rgba(86, 102, 62, 0.25)" : "rgba(62, 50, 40, 0.28)";
+    bkCtx.beginPath();
+    bkCtx.ellipse(rng() * 512, rng() * 512, 3 + rng() * 7, 6 + rng() * 14, rng() * Math.PI, 0, Math.PI * 2);
+    bkCtx.fill();
+  }
+  const barkMap = new THREE.CanvasTexture(barkCanvas);
+  barkMap.wrapS = THREE.RepeatWrapping;
+  barkMap.wrapT = THREE.RepeatWrapping;
+  barkMap.colorSpace = THREE.SRGBColorSpace;
+  const barkBump = new THREE.CanvasTexture(barkBumpCanvas);
+  barkBump.wrapS = THREE.RepeatWrapping;
+  barkBump.wrapT = THREE.RepeatWrapping;
+
+  // 12. Silver Birch Papery Bark with Charcoal Lenticel Dashes (512x512)
+  const birCanvas = document.createElement("canvas");
+  birCanvas.width = 512;
+  birCanvas.height = 512;
+  const brCtx = birCanvas.getContext("2d")!;
+  brCtx.fillStyle = "#dfd9ce";
+  brCtx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 6) {
+    brCtx.fillStyle = rng() > 0.5 ? "rgba(250, 246, 238, 0.35)" : "rgba(182, 174, 162, 0.32)";
+    brCtx.fillRect(0, y, 512, 2 + rng() * 3);
+  }
+  for (let i = 0; i < 240; i++) {
+    const lx = rng() * 512;
+    const ly = rng() * 512;
+    const lw = 14 + rng() * 54;
+    const lh = 2 + rng() * 4.5;
+    brCtx.fillStyle = rng() > 0.28 ? "rgba(38, 34, 31, 0.85)" : "rgba(74, 64, 56, 0.65)";
+    brCtx.beginPath();
+    brCtx.ellipse(lx, ly, lw * 0.5, lh * 0.5, (rng() - 0.5) * 0.12, 0, Math.PI * 2);
+    brCtx.fill();
+  }
+  for (let i = 0; i < 18; i++) {
+    const kx = rng() * 512;
+    const ky = rng() * 512;
+    brCtx.fillStyle = "rgba(30, 27, 25, 0.9)";
+    brCtx.beginPath();
+    brCtx.ellipse(kx, ky, 14 + rng() * 16, 7 + rng() * 7, 0, 0, Math.PI * 2);
+    brCtx.fill();
+  }
+  const birchBarkMap = new THREE.CanvasTexture(birCanvas);
+  birchBarkMap.wrapS = THREE.RepeatWrapping;
+  birchBarkMap.wrapT = THREE.RepeatWrapping;
+  birchBarkMap.colorSpace = THREE.SRGBColorSpace;
+
+  // 13. Botanical Broadleaf Branchlet Spray (512x512 RGBA Alpha-Cutout)
+  const blCanvas = document.createElement("canvas");
+  blCanvas.width = 512;
+  blCanvas.height = 512;
+  const blCtx = blCanvas.getContext("2d")!;
+  blCtx.clearRect(0, 0, 512, 512);
+
+  // Woody central twigs radiating outward
+  const twigs: [number, number, number, number, number][] = [
+    [256, 470, 256, 110, 6.5],
+    [256, 360, 118, 225, 4.2],
+    [256, 340, 392, 215, 4.2],
+    [256, 250, 145, 130, 3.6],
+    [256, 240, 372, 128, 3.6],
+    [256, 180, 195, 76, 2.8],
+    [256, 175, 318, 78, 2.8],
+  ];
+  blCtx.strokeStyle = "#3c2e22";
+  blCtx.lineCap = "round";
+  for (const [x0, y0, x1, y1, lw] of twigs) {
+    blCtx.lineWidth = lw;
+    blCtx.beginPath();
+    blCtx.moveTo(x0, y0);
+    blCtx.quadraticCurveTo((x0 + x1) * 0.5 + (rng() - 0.5) * 18, (y0 + y1) * 0.5, x1, y1);
+    blCtx.stroke();
+  }
+
+  const drawBotanicalLeaf = (
+    lx: number,
+    ly: number,
+    ang: number,
+    len: number,
+    wid: number,
+    baseColor: string,
+    veinColor: string
+  ) => {
+    blCtx.save();
+    blCtx.translate(lx, ly);
+    blCtx.rotate(ang);
+    blCtx.fillStyle = baseColor;
+    blCtx.beginPath();
+    blCtx.moveTo(0, 0);
+    blCtx.bezierCurveTo(wid, -len * 0.25, wid * 0.85, -len * 0.78, 0, -len);
+    blCtx.bezierCurveTo(-wid * 0.85, -len * 0.78, -wid, -len * 0.25, 0, 0);
+    blCtx.closePath();
+    blCtx.fill();
+    blCtx.strokeStyle = veinColor;
+    blCtx.lineWidth = 1.1;
+    blCtx.beginPath();
+    blCtx.moveTo(0, -2);
+    blCtx.lineTo(0, -len * 0.88);
+    blCtx.stroke();
+    blCtx.restore();
+  };
+
+  // Back shadowed leaves -> mid leaves -> bright sunlit outer crown leaves
+  const leafPalette = [
+    ["#1d4220", "#2f5e32"],
+    ["#2a5c2a", "#417a3d"],
+    ["#397332", "#559445"],
+    ["#4d883a", "#6ba64e"],
+    ["#629e44", "#82bc5c"],
+  ];
+  for (let i = 0; i < 165; i++) {
+    const r = 28 + Math.pow(rng(), 0.75) * 185;
+    const th = rng() * Math.PI * 2;
+    const lx = 256 + Math.cos(th) * r * 0.96;
+    const ly = 248 + Math.sin(th) * r * 0.94;
+    if (lx < 46 || lx > 466 || ly < 46 || ly > 466) continue;
+    const len = 28 + rng() * 26;
+    const wid = len * (0.36 + rng() * 0.14);
+    const outAng = Math.atan2(ly - 260, lx - 256) + Math.PI * 0.5 + (rng() - 0.5) * 1.15;
+    const layerIdx = Math.min(4, Math.floor((i / 165) * 5));
+    const [fillC, veinC] = leafPalette[layerIdx];
+    drawBotanicalLeaf(lx, ly, outAng, len, wid, fillC, veinC);
+  }
+  const broadleafClusterMap = new THREE.CanvasTexture(blCanvas);
+  broadleafClusterMap.colorSpace = THREE.SRGBColorSpace;
+
+  // 14. Botanical Conifer Spruce/Pine Needle Bough Fan (512x512 RGBA Alpha-Cutout)
+  const pnCanvas = document.createElement("canvas");
+  pnCanvas.width = 512;
+  pnCanvas.height = 512;
+  const pnCtx = pnCanvas.getContext("2d")!;
+  pnCtx.clearRect(0, 0, 512, 512);
+
+  // Main woody shoot spine & fuller feathery side branchlets
+  const boughRibs: [number, number, number, number, number][] = [
+    [256, 492, 256, 52, 6.2],
+    [256, 420, 88, 300, 4.0],
+    [256, 420, 424, 300, 4.0],
+    [256, 345, 76, 210, 3.6],
+    [256, 345, 436, 210, 3.6],
+    [256, 265, 108, 132, 3.2],
+    [256, 265, 404, 132, 3.2],
+    [256, 188, 152, 76, 2.8],
+    [256, 188, 360, 76, 2.8],
+    [256, 128, 198, 48, 2.3],
+    [256, 128, 314, 48, 2.3],
+  ];
+  pnCtx.strokeStyle = "#483324";
+  pnCtx.lineCap = "round";
+  for (const [x0, y0, x1, y1, lw] of boughRibs) {
+    pnCtx.lineWidth = lw;
+    pnCtx.beginPath();
+    pnCtx.moveTo(x0, y0);
+    pnCtx.lineTo(x1, y1);
+    pnCtx.stroke();
+
+    const steps = 48;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const baseAng = Math.atan2(dy, dx);
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const sx = x0 + dx * t;
+      const sy = y0 + dy * t;
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 2; k++) {
+          const needleLen = (26 + rng() * 18) * (1 - 0.32 * t);
+          const nAng = baseAng + side * (0.42 + rng() * 0.56);
+          const shade = rng();
+          pnCtx.strokeStyle =
+            shade < 0.25
+              ? "#14301e"
+              : shade < 0.58
+                ? "#214d2e"
+                : shade < 0.86
+                  ? "#30663b"
+                  : "#478048";
+          pnCtx.lineWidth = 2.0 + rng() * 1.1;
+          pnCtx.beginPath();
+          pnCtx.moveTo(sx, sy);
+          pnCtx.lineTo(sx + Math.cos(nAng) * needleLen, sy + Math.sin(nAng) * needleLen);
+          pnCtx.stroke();
+        }
+      }
+    }
+  }
+  const pineBoughMap = new THREE.CanvasTexture(pnCanvas);
+  pineBoughMap.colorSpace = THREE.SRGBColorSpace;
+
   return {
     carbonMap,
     carbonBump,
@@ -501,5 +750,10 @@ export function createProceduralTextures(): TextureBundle {
     contactShadowMap,
     lipoMap,
     kevlarStrapMap,
+    barkMap,
+    barkBump,
+    birchBarkMap,
+    broadleafClusterMap,
+    pineBoughMap,
   };
 }

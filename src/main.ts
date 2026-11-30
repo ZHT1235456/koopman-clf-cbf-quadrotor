@@ -118,6 +118,9 @@ class SimulationApp {
       renderShot: (azDeg: number, elDeg: number, dist?: number) => {
         this.scene.renderDroneStudioShot(azDeg, elDeg, dist);
       },
+      setCamera: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov?: number) => {
+        this.scene.setStudioCamera(px, py, pz, tx, ty, tz, fov);
+      },
     };
     void getFullscreenWindow().then((fs) => this.hud.setFullscreenState(fs));
 

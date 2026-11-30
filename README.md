@@ -57,6 +57,14 @@
   <img src="docs/figures/drone_model_render.png" alt="升级后 Three.js 四旋翼三维模型多角度近景渲染" width="90%" />
 </p>
 
+### 3.2 程序化多树种林地与斑驳树影环境
+
+周边园区林地由 [FoliageSystem.ts](src/scene/FoliageSystem.ts) 与 [ProceduralTextures.ts](src/scene/ProceduralTextures.ts) 合并渲染构建，涵盖**橡/枫阔叶林、云杉针叶林、银白桦林与林下灌木**：每棵树均带有根部板根渐扩、自然弯曲分枝、`alphaTest` 叶片/松针投影、树冠球面外法线过渡及节点级环境光遮蔽着色（全林地仅 5 次 Draw Call）：
+
+<p align="center">
+  <img src="docs/figures/foliage_closeup.png" alt="园区周边橡树、松树与银白桦林地近景与黄昏光影" width="88%" />
+</p>
+
 ---
 
 ## 4. 软件技术栈
@@ -65,7 +73,7 @@
 | :--- | :--- | :--- |
 | **黑盒物理与碰撞层** | TypeScript · 四阶 RK4 · 四元数 | 12 维 6-DoF 动力学；5 部件 $5\,\mathrm{ms}$ 碰撞检测与地面翻滚弹跳 |
 | **多算法控制内核** | 零依赖 `Float64Array` 引擎 | 41D Koopman QP、SuperMimic 世界模型 BPTT 与 SuperMimic+CBF 滤波 |
-| **三维仿真渲染层** | Three.js 0.170 · PBR · PMREM | 大气散射 Sky、三档光照、程序化草坪/赛门贴图、4 视角相机 |
+| **三维仿真渲染层** | Three.js 0.170 · PBR · PMREM | 大气散射 Sky、高精度四旋翼、多树种林地与斑驳树影、4 视角相机 |
 | **交互仪表与桌面端** | Canvas 2D · Vite 6 · Tauri 2 | 高分屏四路推力与三轴力矩矢量图；默认全屏（`F11` 切换窗口）；`4.23 MB` 单文件 EXE |
 
 ---
