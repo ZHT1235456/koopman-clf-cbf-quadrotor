@@ -45,6 +45,18 @@
   <img src="docs/figures/software_flowchart.png" alt="软件运行流程图" width="88%" />
 </p>
 
+### 3.1 多视角工程参考图与高精 Three.js 机身建模对照
+
+依托 AI 生成的多视图正交工程三视图与 3/4 透视/底面结构参考图，对 [DroneMesh.ts](src/scene/DroneMesh.ts) 与 [ProceduralTextures.ts](src/scene/ProceduralTextures.ts) 进行了精细化程序重建（镂空 3K 碳纤正交 X 机架、气动前机罩、镂空 CNC 相机笼与 18° 蓝宝石镜头、带凯夫拉绑带与金色条纹的 6S LiPo 电池、外露铜绕组 2207 电机、3D 扭转翼型三叶桨、TPU 护角/起落架、XT60 电源线束及 ELRS/VTX 双天线）：
+
+| 工业级四视图正交工程参考图 | 3/4 透视与底面细节参考图 |
+| :---: | :---: |
+| ![四旋翼正交三视图参考](docs/figures/drone_multiview_ortho.png) | ![四旋翼 3/4 透视与底面参考](docs/figures/drone_hero_perspective.png) |
+
+<p align="center">
+  <img src="docs/figures/drone_model_render.png" alt="升级后 Three.js 四旋翼三维模型多角度近景渲染" width="90%" />
+</p>
+
 ---
 
 ## 4. 软件技术栈

@@ -20,6 +20,8 @@ export interface TextureBundle {
   pylonStripeMap: THREE.CanvasTexture;
   cloudMap: THREE.CanvasTexture;
   contactShadowMap: THREE.CanvasTexture;
+  lipoMap: THREE.CanvasTexture;
+  kevlarStrapMap: THREE.CanvasTexture;
 }
 
 function mulberry32(seed: number): () => number {
@@ -425,6 +427,64 @@ export function createProceduralTextures(): TextureBundle {
   shCtx.fillRect(0, 0, 128, 128);
   const contactShadowMap = new THREE.CanvasTexture(shCanvas);
 
+  // 9. 6S LiPo Racing Pack Shrink-Wrap & Gold Stripes (512x256)
+  const lpCanvas = document.createElement("canvas");
+  lpCanvas.width = 512;
+  lpCanvas.height = 256;
+  const lpCtx = lpCanvas.getContext("2d")!;
+  lpCtx.fillStyle = "#171b23";
+  lpCtx.fillRect(0, 0, 512, 256);
+  // Subtle matte polymer sheen & diagonal technical hatch
+  const lpSheen = lpCtx.createLinearGradient(0, 0, 0, 256);
+  lpSheen.addColorStop(0, "rgba(255,255,255,0.06)");
+  lpSheen.addColorStop(0.5, "rgba(0,0,0,0)");
+  lpSheen.addColorStop(1, "rgba(0,0,0,0.22)");
+  lpCtx.fillStyle = lpSheen;
+  lpCtx.fillRect(0, 0, 512, 256);
+  // Twin metallic gold-yellow racing bands
+  for (const bandY of [54, 154]) {
+    const gGrad = lpCtx.createLinearGradient(0, bandY, 512, bandY);
+    gGrad.addColorStop(0, "#b98722");
+    gGrad.addColorStop(0.35, "#f0c857");
+    gGrad.addColorStop(0.65, "#f7dc84");
+    gGrad.addColorStop(1, "#b98722");
+    lpCtx.fillStyle = gGrad;
+    lpCtx.fillRect(22, bandY, 468, 22);
+    lpCtx.fillStyle = "#151921";
+    lpCtx.fillRect(22, bandY + 26, 468, 5);
+  }
+  lpCtx.fillStyle = "#f2ce63";
+  lpCtx.font = "bold 24px monospace";
+  lpCtx.fillText("6S LiPo  1300mAh  150C", 34, 130);
+  lpCtx.fillStyle = "rgba(226, 232, 240, 0.55)";
+  lpCtx.font = "14px sans-serif";
+  lpCtx.fillText("22.2V HIGH-DISCHARGE RACING PACK", 34, 212);
+  const lipoMap = new THREE.CanvasTexture(lpCanvas);
+  lipoMap.colorSpace = THREE.SRGBColorSpace;
+
+  // 10. Woven Cobalt-Blue Kevlar Battery Strap (256x128)
+  const stCanvas = document.createElement("canvas");
+  stCanvas.width = 256;
+  stCanvas.height = 128;
+  const stCtx = stCanvas.getContext("2d")!;
+  stCtx.fillStyle = "#1746b3";
+  stCtx.fillRect(0, 0, 256, 128);
+  for (let y = 0; y < 128; y += 8) {
+    for (let x = 0; x < 256; x += 8) {
+      const diag = ((x + y) / 8) % 2 === 0;
+      stCtx.fillStyle = diag ? "rgba(96, 165, 250, 0.34)" : "rgba(15, 23, 60, 0.38)";
+      stCtx.fillRect(x, y, 6, 4);
+    }
+  }
+  stCtx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+  stCtx.lineWidth = 4;
+  stCtx.strokeRect(2, 6, 252, 116);
+  const kevlarStrapMap = new THREE.CanvasTexture(stCanvas);
+  kevlarStrapMap.wrapS = THREE.RepeatWrapping;
+  kevlarStrapMap.wrapT = THREE.RepeatWrapping;
+  kevlarStrapMap.repeat.set(3, 1);
+  kevlarStrapMap.colorSpace = THREE.SRGBColorSpace;
+
   return {
     carbonMap,
     carbonBump,
@@ -439,5 +499,7 @@ export function createProceduralTextures(): TextureBundle {
     pylonStripeMap,
     cloudMap,
     contactShadowMap,
+    lipoMap,
+    kevlarStrapMap,
   };
 }

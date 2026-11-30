@@ -110,6 +110,15 @@ class SimulationApp {
     });
 
     this.bindKeyboardShortcuts();
+    (window as unknown as Record<string, unknown>).__droneStudio = {
+      setPaused: (p: boolean) => {
+        this.paused = p;
+        this.hud.setPaused(p);
+      },
+      renderShot: (azDeg: number, elDeg: number, dist?: number) => {
+        this.scene.renderDroneStudioShot(azDeg, elDeg, dist);
+      },
+    };
     void getFullscreenWindow().then((fs) => this.hud.setFullscreenState(fs));
 
     this.reidentifyAndReset();

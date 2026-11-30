@@ -495,6 +495,30 @@ export class RacingScene {
     this.trailLine.visible = show;
   }
 
+  /**
+   * Position the live Orbit camera closely in the quadrotor body frame (az=0 -> front nose +X,
+   * az=90 -> right +Z, el>0 -> above, el<0 -> underside) and render one crisp inspection frame.
+   */
+  public renderDroneStudioShot(azimuthDeg: number, elevationDeg: number, dist = 0.56) {
+    const az = THREE.MathUtils.degToRad(azimuthDeg);
+    const el = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(elevationDeg, -82, 82));
+    const offset = new THREE.Vector3(
+      dist * Math.cos(el) * Math.cos(az),
+      dist * Math.sin(el),
+      dist * Math.cos(el) * Math.sin(az)
+    ).applyQuaternion(this.drone.root.quaternion);
+
+    const target = this.drone.root.position.clone();
+    this.cameraMode = "orbit";
+    this.camera.fov = 42;
+    this.camera.updateProjectionMatrix();
+    this.camera.up.set(0, 1, 0);
+    this.orbitControls.target.copy(target);
+    this.camera.position.copy(target).add(offset);
+    this.orbitControls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+
   public update(dt: number, tel: StepTelemetry, fMin: number, fMax: number) {
     const s = tel.state;
     const [dx, dy, dz] = physPosToThree(s[0], s[1], s[2]);
